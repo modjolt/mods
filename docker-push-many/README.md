@@ -1,49 +1,46 @@
-<!-- modjolt:generated start -->
+<a href="https://github.com/modjolt/modjolt"><img src="../images/modjolt-mark.png" alt="ModJolt" width="140"></a>
 
-# docker/cli: Allow docker push to push multiple tags or images in one command: docker…
+# docker push, with several images in one command
 
-**ModJolt**
+**Made with [ModJolt](https://github.com/modjolt/modjolt):** describe the feature you want in an open-source app, Claude Code builds it, and ModJolt tests it and keeps it working when the app updates. Not endorsed by Docker.
 
-A community mod. Not reviewed by ModJolt. Not endorsed by cli.
-
-Allow docker push to push multiple tags or images in one command: docker push org/image-a:some_tag org/image-b:other_tag (docker/cli#267)
-
-Terminal transcript: the checks of push-many passing (mod content `aa727f56895c`, 2026-12-20):
-
-```text
-$ modjolt check push-many
-  ✓ push-many  866ms
-  ✓ push-many-errors  306ms
-  ✓ push-one-unchanged  313ms
-✓ 3 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-20)
-
---- push-many: sh "$MODJOLT_CHECKS/push-many.sh"
-ok
-
---- push-many-errors: sh "$MODJOLT_CHECKS/push-many-errors.sh"
-ok
-
---- push-one-unchanged: sh "$MODJOLT_CHECKS/push-one-unchanged.sh"
-ok
+```console
+$ docker push org/api:1.4.2 org/api:1.4 org/api:latest org/worker:1.4.2
 ```
 
-## Use
+Every name is checked before anything is pushed. If one push fails, the others still go, and the command fails at the end, naming each image that did not push. One image works exactly as before, and `--all-tags` still works per image. For the docker CLI **29.10.2**.
 
-**1.** Once, in Claude Code:
+[496 people asked for this](https://github.com/docker/cli/issues/267) in an issue open since June 2017 (counted on 2026-12-20).
+
+## Get it
+
+In Claude Code:
 
 ```text
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-**2.** There is no link to paste. The request appears when the mod is published. Until then this copy is the mod.
+then paste:
 
-To run it yourself: approve it in your own terminal, then `modjolt use`.
+```text
+Give me docker/cli v29.10.2 with this exact mod: https://github.com/modjolt/mods/tree/15c776a8f887227461130ddb331761f93936304c/docker-push-many and nothing else.
+```
 
-Nothing from the mod runs until you approve it in your own terminal. ModJolt is tested with Node.js 20, 22 and 24.
+ModJolt fetches the docker CLI and only this folder, then asks for **your** approval in your own terminal before anything runs. Its tests run in the system sandbox with no network, against a stand-in Docker daemon. Then `modjolt use --link` puts the new `docker` on your PATH; it talks to your existing Docker Engine or Docker Desktop as before. When Docker releases a new CLI, `modjolt update` moves to it, carries the change and tests it again.
 
-## Share
+You need Go 1.26 or newer to build it, plus Node.js 20, 22 or 24 and git. The change itself is [one file](patch.diff), Apache-2.0 like the docker CLI.
 
-Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ModJolt mod.
+## How it was proven
+
+| Test | Without the mod | With it |
+|---|---|---|
+| `docker push` with three images pushes all three, in order | fails: `'docker push' requires 1 argument` | passes |
+| one failing image does not stop the others, and the command fails naming it | fails | passes |
+| one image pushes as before; a bad name stops everything before any push | passes | passes |
+
+The docker CLI's own image tests pass too, except one that asserts the old one-argument message (now "requires at least 1 argument").
+
+**Limits:** pushes run one after another, not in parallel, and not as one atomic operation: an atomic push of several tags would need the registry's help ([as noted in the thread](https://github.com/docker/cli/issues/267)). The `docker push` reference page is not updated.
 
 ## Where it runs, and what was checked
 

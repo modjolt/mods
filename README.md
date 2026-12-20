@@ -21,7 +21,11 @@ ModJolt fetches the app, downloads only that mod's folder, and asks for your app
 ## The mods
 
 <!-- MODS:BEGIN -->
-New mods land here first. The first 71 live in their own repositories: [the full catalog](https://github.com/modjolt/modjolt/blob/main/docs/CATALOG.md).
+| Mod | App | The request |
+|---|---|---|
+| [docker-push-many](docker-push-many): `docker push a:1 b:2 c:3`, several images in one command | docker CLI 29.10.2 | [docker/cli#267](https://github.com/docker/cli/issues/267), 496 votes, open since 2017 |
+
+The first 71 mods live in their own repositories: [the full catalog](https://github.com/modjolt/modjolt/blob/main/docs/CATALOG.md).
 <!-- MODS:END -->
 
 ## Add yours
