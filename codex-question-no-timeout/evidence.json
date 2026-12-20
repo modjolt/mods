@@ -1,0 +1,17 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/transcript.txt",
+      "alt": "Terminal transcript: the checks of question-no-timeout passing",
+      "kind": "transcript",
+      "approved": true,
+      "size": 843,
+      "sha256": "97b80805823289fa248211b9494f728a3b6630f4fde7d6e75424576a4c55bd54",
+      "record": {
+        "content": "681028726edbac63e1eaeb4e2b3d40c3065d1db9c9c2fcbb0e76ad7b89615ae0",
+        "date": "2026-12-20"
+      }
+    }
+  ]
+}

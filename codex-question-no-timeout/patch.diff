@@ -1,0 +1,254 @@
+diff --git a/codex-rs/config/src/tui_config_tests.rs b/codex-rs/config/src/tui_config_tests.rs
+index 4132cb7ff99e9d5a7ca268472d5e8f8b5e03a5d1..8275f2301f2f404fbbb6640818e60f1008062cec 100644
+--- a/codex-rs/config/src/tui_config_tests.rs
++++ b/codex-rs/config/src/tui_config_tests.rs
+@@ -36,6 +36,23 @@ fn config_toml_deserializes_model_availability_nux() {
+     );
+ }
+ 
++#[test]
++fn modjolt_config_toml_deserializes_disable_question_auto_resolve() {
++    let toml = r#"
++[tui]
++disable_question_auto_resolve = true
++"#;
++    let cfg: ConfigToml =
++        toml::from_str(toml).expect("TOML deserialization should succeed for TUI config");
++
++    assert_eq!(
++        cfg.tui
++            .expect("tui config should deserialize")
++            .disable_question_auto_resolve,
++        Some(true)
++    );
++}
++
+ #[test]
+ fn config_toml_deserializes_status_line_use_colors_disabled() {
+     let toml = r#"
+diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
+index 0c6733d5b12424676b2194316070cb8316cb6383..dd2df414ab7bbc6b22fb4a8f9af58cc5f508d398 100644
+--- a/codex-rs/config/src/types.rs
++++ b/codex-rs/config/src/types.rs
+@@ -1038,6 +1038,11 @@ pub struct Tui {
+     /// Overrides the legacy top-level `disable_paste_burst` setting. Defaults to `false`.
+     pub disable_paste_burst: Option<bool>,
+ 
++    /// When true, questions Codex asks you never resolve on their own: no
++    /// 60-second grace period and countdown, the question waits for your
++    /// answer. Defaults to `false`.
++    pub disable_question_auto_resolve: Option<bool>,
++
+     /// Start the composer in Vim mode (`Normal`) by default.
+     /// Defaults to `false`.
+     #[serde(default)]
+diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
+index 5a2f642e56caedc7cefbbd4f24e5a26ae3146afe..3a330008b4bdb6b0290684a4e19f557c2e82ac8e 100644
+--- a/codex-rs/core/config.schema.json
++++ b/codex-rs/core/config.schema.json
+@@ -5794,6 +5794,10 @@
+           "description": "When true, disables burst-paste detection for typed input entirely. All characters are inserted as they are received, and no buffering or placeholder replacement will occur for fast keypress bursts. Overrides the legacy top-level `disable_paste_burst` setting. Defaults to `false`.",
+           "type": "boolean"
+         },
++        "disable_question_auto_resolve": {
++          "description": "When true, questions Codex asks you never resolve on their own: no 60-second grace period and countdown, the question waits for your answer. Defaults to `false`.",
++          "type": "boolean"
++        },
+         "effects": {
+           "allOf": [
+             {
+diff --git a/codex-rs/tui/src/bottom_pane/mod.rs b/codex-rs/tui/src/bottom_pane/mod.rs
+index d54e4b29870f7a8a5aa5132d60375edcfe6a235d..3f0c422ab01390cdf710d6d2df1aeb5fbfc6d5ad 100644
+--- a/codex-rs/tui/src/bottom_pane/mod.rs
++++ b/codex-rs/tui/src/bottom_pane/mod.rs
+@@ -343,6 +343,7 @@ pub(crate) struct BottomPane {
+     has_input_focus: bool,
+     enhanced_keys_supported: bool,
+     disable_paste_burst: bool,
++    disable_question_auto_resolve: bool,
+     is_task_running: bool,
+     esc_backtrack_hint: bool,
+     animations_enabled: bool,
+@@ -448,6 +449,7 @@ impl BottomPane {
+             has_input_focus,
+             enhanced_keys_supported,
+             disable_paste_burst,
++            disable_question_auto_resolve: false,
+             is_task_running: false,
+             status: None,
+             hook_status_message: None,
+@@ -2364,14 +2366,16 @@ impl BottomPane {
+             .questions
+             .first()
+             .is_some_and(RequestUserInputOverlay::has_numbered_options);
+-        let modal = Box::new(RequestUserInputOverlay::new_with_keymap(
++        let mut overlay = RequestUserInputOverlay::new_with_keymap(
+             request,
+             self.app_event_tx.clone(),
+             self.has_input_focus,
+             self.enhanced_keys_supported,
+             self.disable_paste_burst,
+             self.keymap.clone(),
+-        ));
++        );
++        overlay.set_auto_resolution_disabled(self.disable_question_auto_resolve);
++        let modal = Box::new(overlay);
+         if starts_with_options
+             && (self.key_chord_pending || self.prompt_delay_remaining(now).is_some())
+         {
+diff --git a/codex-rs/tui/src/bottom_pane/request_user_input/mod.rs b/codex-rs/tui/src/bottom_pane/request_user_input/mod.rs
+index 0f72d8bb3496733258f3c6a751753e42fc8af89a..a573a36a470daaafd5819dd91583c4b9c21a92dd 100644
+--- a/codex-rs/tui/src/bottom_pane/request_user_input/mod.rs
++++ b/codex-rs/tui/src/bottom_pane/request_user_input/mod.rs
+@@ -164,6 +164,8 @@ pub(crate) struct RequestUserInputOverlay {
+     confirm_unanswered: Option<ScrollState>,
+     request_started_at: Instant,
+     auto_resolution_snoozed: bool,
++    /// Set from `tui.disable_question_auto_resolve`: the question never resolves on its own.
++    auto_resolution_disabled: bool,
+     composer_submit_keys: Vec<KeyBinding>,
+     composer_submit_hint: Option<ShortcutHint>,
+     interrupt_turn_keys: Vec<KeyBinding>,
+@@ -232,6 +234,7 @@ impl RequestUserInputOverlay {
+             confirm_unanswered: None,
+             request_started_at: Instant::now(),
+             auto_resolution_snoozed: false,
++            auto_resolution_disabled: false,
+             composer_submit_keys: keymap.composer.submit.clone(),
+             composer_submit_hint: keymap.primary_hint(KeymapContext::Composer, "submit"),
+             interrupt_turn_keys: keymap.chat.interrupt_turn.clone(),
+@@ -282,6 +285,11 @@ impl RequestUserInputOverlay {
+         }
+     }
+ 
++    /// Turn off auto-resolution for this question (`tui.disable_question_auto_resolve`).
++    pub(crate) fn set_auto_resolution_disabled(&mut self, disabled: bool) {
++        self.auto_resolution_disabled = disabled;
++    }
++
+     fn snooze_auto_resolution(&mut self) {
+         if !self.request.is_blocking {
+             self.auto_resolution_snoozed = true;
+@@ -291,7 +299,8 @@ impl RequestUserInputOverlay {
+     fn auto_resolution_timing_at(&self, now: Instant) -> AutoResolutionTiming {
+         // autoResolutionMs is deprecated; isBlocking now controls whether the
+         // request can auto-resolve using the TUI's fixed grace/countdown policy.
+-        if self.request.is_blocking || self.auto_resolution_snoozed {
++        if self.request.is_blocking || self.auto_resolution_snoozed || self.auto_resolution_disabled
++        {
+             return AutoResolutionTiming::Disabled;
+         }
+ 
+@@ -1861,6 +1870,48 @@ mod tests {
+         assert_eq!(response.answers, HashMap::new());
+     }
+ 
++    #[test]
++    fn modjolt_disabled_auto_resolve_waits_for_answer() {
++        let (tx, mut rx) = test_sender();
++        let mut pane = crate::bottom_pane::tests::test_pane(tx);
++        pane.set_disable_question_auto_resolve(/*disabled*/ true);
++        let mut request = request_event("turn-1", vec![question_with_options("q1", "First")]);
++        request.is_blocking = false;
++        pane.push_user_input_request(request);
++
++        let total_timeout = AUTO_RESOLUTION_HIDDEN_GRACE + AUTO_RESOLUTION_VISIBLE_COUNTDOWN;
++        let much_later = Instant::now() + total_timeout + Duration::from_secs(3600);
++        pane.pre_draw_tick_at(much_later);
++
++        assert!(
++            rx.try_recv().is_err(),
++            "the question must wait for an answer, not resolve on its own"
++        );
++        assert!(pane.has_active_view(), "the question should still be open");
++    }
++
++    #[test]
++    fn modjolt_disabled_auto_resolve_shows_no_countdown() {
++        let (tx, _rx) = test_sender();
++        let mut overlay = RequestUserInputOverlay::new(
++            request_event_with_auto_resolution(
++                "turn-1",
++                vec![question_with_options("q1", "First")],
++            ),
++            tx,
++            /*has_input_focus*/ true,
++            /*enhanced_keys_supported*/ false,
++            /*disable_paste_burst*/ false,
++        );
++        overlay.set_auto_resolution_disabled(/*disabled*/ true);
++        let later = Instant::now() + AUTO_RESOLUTION_HIDDEN_GRACE;
++        assert_eq!(
++            overlay.auto_resolution_timing_at(later),
++            AutoResolutionTiming::Disabled
++        );
++        assert_eq!(overlay.auto_resolution_countdown_text_at(later), None);
++    }
++
+     #[test]
+     fn nonblocking_question_times_out_during_paste_capture() {
+         let (tx, mut rx) = test_sender();
+diff --git a/codex-rs/tui/src/bottom_pane/startup.rs b/codex-rs/tui/src/bottom_pane/startup.rs
+index e52e2c9643da01af9ef282ed0503fa29ee2d5a46..cc6a6fb02095270403c201cacb0949d828ebab58 100644
+--- a/codex-rs/tui/src/bottom_pane/startup.rs
++++ b/codex-rs/tui/src/bottom_pane/startup.rs
+@@ -91,6 +91,11 @@ impl BottomPane {
+         self.request_redraw();
+     }
+ 
++    /// Apply `tui.disable_question_auto_resolve` to questions shown from now on.
++    pub(crate) fn set_disable_question_auto_resolve(&mut self, disabled: bool) {
++        self.disable_question_auto_resolve = disabled;
++    }
++
+     /// Apply paste-burst preferences without dropping input buffered before config loading.
+     pub(crate) fn set_disable_paste_burst(&mut self, disabled: bool) {
+         self.disable_paste_burst = disabled;
+diff --git a/codex-rs/tui/src/chatwidget/constructor.rs b/codex-rs/tui/src/chatwidget/constructor.rs
+index 12d97e9943c1387efafeed5cb6479fd7556cab73..49ff71124cd4f8ab0dcffc214dcb6f1250d49d92 100644
+--- a/codex-rs/tui/src/chatwidget/constructor.rs
++++ b/codex-rs/tui/src/chatwidget/constructor.rs
+@@ -415,6 +415,13 @@ impl ChatWidget {
+         if let Some(keymap) = runtime_keymap {
+             widget.bottom_pane.set_keymap_bindings(&keymap);
+         }
++        widget.bottom_pane.set_disable_question_auto_resolve(
++            widget
++                .local_settings
++                .tui
++                .disable_question_auto_resolve
++                .unwrap_or(false),
++        );
+         if widget.local_settings.tui.vim_mode_default {
+             widget.bottom_pane.enable_vim_in_insert_mode();
+         } else {
+diff --git a/codex-rs/tui/src/startup_draft.rs b/codex-rs/tui/src/startup_draft.rs
+index 2d233d036df90e6471e68c4b849f11a6b0b54840..84608eccdfb37617948688d3620c53d7290df57d 100644
+--- a/codex-rs/tui/src/startup_draft.rs
++++ b/codex-rs/tui/src/startup_draft.rs
+@@ -359,6 +359,12 @@ impl StartupDraftPump {
+         );
+         self.bottom_pane
+             .set_disable_paste_burst(local_settings.tui.disable_paste_burst.unwrap_or(false));
++        self.bottom_pane.set_disable_question_auto_resolve(
++            local_settings
++                .tui
++                .disable_question_auto_resolve
++                .unwrap_or(false),
++        );
+         self.bottom_pane.request_redraw();
+         if let Ok(keymap) = RuntimeKeymap::from_config(&local_settings.tui.keymap) {
+             if crate::keymap::keymap_action_id("composer", "submit").is_none_or(|submit| {
+diff --git a/codex-rs/utils/cli/src/legacy_fields.rs b/codex-rs/utils/cli/src/legacy_fields.rs
+index 4a6d5cc42794611d38e36215492d355390c52446..b2dfac2a1ba9e36db568d1364e24d0d328ce7fd9 100644
+--- a/codex-rs/utils/cli/src/legacy_fields.rs
++++ b/codex-rs/utils/cli/src/legacy_fields.rs
+@@ -307,7 +307,7 @@ pub(super) fn fields(path: &str) -> &'static str {
+         "skills.config" => "enabled name path",
+         "tool_suggest" => "disabled_tools discoverables",
+         "tui" => "agents_overview_grouping alternate_screen animations auto_recap collapse_turn_details copy_on_select
+-            copy_on_select_clear_selection default_hosts disable_paste_burst effects fullscreen_transcript
++            copy_on_select_clear_selection default_hosts disable_paste_burst disable_question_auto_resolve effects fullscreen_transcript
+             keymap model_availability_nux mouse_scroll_speed notification_condition notification_method
+             notifications pet pet_anchor presets question_esc_back raw_output_mode rendering resume_cwd
+             right_click_paste screen_reader_detection_done session_picker_view show_server_version_notice

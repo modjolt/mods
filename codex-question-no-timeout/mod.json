@@ -1,0 +1,112 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.7",
+  "id": "question-no-timeout",
+  "title": "Add a setting to turn off the 60-second auto-resolve of questions: [tui]…",
+  "author": "ModJolt",
+  "app": "openai/codex",
+  "upstream": "https://github.com/openai/codex",
+  "base": {
+    "ref": "rust-v0.179.0",
+    "sha": "def35dcf1e9d26e96d542cbe87d9db15d088cb6b"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "question-waits",
+      "run": "sh \"$MODJOLT_CHECKS/question-waits.sh\""
+    },
+    {
+      "name": "config-key",
+      "run": "sh \"$MODJOLT_CHECKS/config-key.sh\""
+    },
+    {
+      "name": "default-unchanged",
+      "run": "sh \"$MODJOLT_CHECKS/default-unchanged.sh\""
+    }
+  ],
+  "files": [
+    "codex-rs/config/src/tui_config_tests.rs",
+    "codex-rs/config/src/types.rs",
+    "codex-rs/core/config.schema.json",
+    "codex-rs/tui/src/bottom_pane/mod.rs",
+    "codex-rs/tui/src/bottom_pane/request_user_input/mod.rs",
+    "codex-rs/tui/src/bottom_pane/startup.rs",
+    "codex-rs/tui/src/chatwidget/constructor.rs",
+    "codex-rs/tui/src/startup_draft.rs",
+    "codex-rs/utils/cli/src/legacy_fields.rs"
+  ],
+  "guards": [
+    "default-unchanged"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "question-waits",
+      "config-key"
+    ],
+    "guards": [
+      "default-unchanged"
+    ],
+    "on": {
+      "version": "rust-v0.179.0",
+      "commit": "def35dcf1e9d26e96d542cbe87d9db15d088cb6b",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "node": "24.22.3",
+      "date": "2026-12-20"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "rust-v0.179.0",
+      "commit": "def35dcf1e9d26e96d542cbe87d9db15d088cb6b",
+      "content": "681028726edbac63e1eaeb4e2b3d40c3065d1db9c9c2fcbb0e76ad7b89615ae0",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "question-waits",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "config-key",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "default-unchanged",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-20",
+      "exact": true
+    }
+  },
+  "setup": {
+    "install": "export RUSTUP_TOOLCHAIN=stable CARGO_HOME=\"$PWD/.apex/cache/cargo-home\" CARGO_TARGET_DIR=\"$PWD/.apex/cache/target\" CARGO_INCREMENTAL=0 L=\"$PWD/.apex/cache/lock/Cargo.lock\" && cd codex-rs CARGO_NET_GIT_FETCH_WITH_CLI=true CARGO_NET_RETRY=5 && mkdir -p \"${L%/*}\" && cp Cargo.lock \"$L\" && cargo fetch --config \"resolver.lockfile-path=\\\"$L\\\"\"",
+    "hints": [],
+    "build": "export RUSTUP_TOOLCHAIN=stable CARGO_HOME=\"$PWD/.apex/cache/cargo-home\" CARGO_TARGET_DIR=\"$PWD/.apex/cache/target\" CARGO_INCREMENTAL=0 L=\"$PWD/.apex/cache/lock/Cargo.lock\" && cd codex-rs && cargo build --offline --config \"resolver.lockfile-path=\\\"$L\\\"\" -p codex-cli --bin codex && cargo test --offline --config \"resolver.lockfile-path=\\\"$L\\\"\" --no-run -p codex-tui -p codex-config && cp \"$CARGO_TARGET_DIR/debug/codex\" \"$MODJOLT_BUILD/codex\"",
+    "test": "export RUSTUP_TOOLCHAIN=stable CARGO_HOME=\"$PWD/.apex/cache/cargo-home\" CARGO_TARGET_DIR=\"$PWD/.apex/cache/target\" CARGO_INCREMENTAL=0 L=\"$PWD/.apex/cache/lock/Cargo.lock\" && cd codex-rs && cargo test --offline --config \"resolver.lockfile-path=\\\"$L\\\"\" -p codex-config -p codex-tui",
+    "run": "$MODJOLT_BUILD/codex"
+  },
+  "hash": "681028726edbac63e1eaeb4e2b3d40c3065d1db9c9c2fcbb0e76ad7b89615ae0",
+  "listing": {
+    "description": "Add a setting to turn off the 60-second auto-resolve of questions: [tui]…, for openai/codex rust-v0.179.0. Community mod by ModJolt. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "codex-mod",
+      "codex",
+      "javascript"
+    ]
+  }
+}
