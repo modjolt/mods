@@ -23,6 +23,7 @@ ModJolt fetches the app, downloads only that mod's folder, and asks for your app
 <!-- MODS:BEGIN -->
 | Mod | App | The request |
 |---|---|---|
+| [codex-question-no-timeout](codex-question-no-timeout): `[tui] disable_question_auto_resolve = true`, questions wait for your answer | Codex CLI 0.179.0 | [codex#28969](https://github.com/openai/codex/issues/28969), 229 votes |
 | [kustomize-resource-globs](kustomize-resource-globs): `resources: [apps/*.yaml]`, one directory, tightly scoped | kustomize 5.8.3 | [kustomize#3205](https://github.com/kubernetes-sigs/kustomize/issues/3205), 185 votes, open since 2020 |
 | [docker-push-many](docker-push-many): `docker push a:1 b:2 c:3`, several images in one command | docker CLI 29.10.2 | [docker/cli#267](https://github.com/docker/cli/issues/267), 496 votes, open since 2017 |
 

@@ -1,51 +1,50 @@
-<!-- modjolt:generated start -->
+<a href="https://github.com/modjolt/modjolt"><img src="../images/modjolt-mark.png" alt="ModJolt" width="140"></a>
 
-# openai/codex: Add a setting to turn off the 60-second auto-resolve of questions: [tui]…
+# Codex CLI, with questions that wait for you
 
-**ModJolt**
+**Made with [ModJolt](https://github.com/modjolt/modjolt):** describe the feature you want in an open-source app, Claude Code builds it, and ModJolt tests it and keeps it working when the app updates. Not affiliated with or endorsed by OpenAI.
 
-A community mod. Not reviewed by ModJolt. Not endorsed by codex.
+When Codex asks you a question outside Plan mode, it picks an answer for you if you don't reply within about two minutes (a hidden 60-second grace period, then a 60-second countdown). This adds one setting that turns that off:
 
-Add a setting to turn off the 60-second auto-resolve of questions: [tui] disable_question_auto_resolve = true makes questions wait for an answer (openai/codex#28969)
-
-Terminal transcript: the checks of question-no-timeout passing (mod content `681028726edb`, 2026-12-20):
-
-```text
-$ modjolt check question-no-timeout
-  ✓ question-waits  208s
-  ✓ config-key  18s
-  ✓ default-unchanged  13s
-✓ 3 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-20)
-
---- question-waits: sh "$MODJOLT_CHECKS/question-waits.sh"
-ok: bottom_pane::request_user_input::tests::modjolt_disabled_auto_resolve_waits_for_answer
-ok: bottom_pane::request_user_input::tests::modjolt_disabled_auto_resolve_shows_no_countdown
-
---- config-key: sh "$MODJOLT_CHECKS/config-key.sh"
-ok: config_toml::tui_config_tests::modjolt_config_toml_deserializes_disable_question_auto_resolve
-
---- default-unchanged: sh "$MODJOLT_CHECKS/default-unchanged.sh"
-ok: bottom_pane::request_user_input::tests::nonblocking_question_auto_resolves_over_picker_after_typing_delay
-ok: bottom_pane::request_user_input::tests::auto_resolution_hides_timer_during_grace_period
+```toml
+# ~/.codex/config.toml
+[tui]
+disable_question_auto_resolve = true
 ```
 
-## Use
+With it, the question stays open with no countdown until you answer. Without it, Codex behaves exactly as it ships. For Codex CLI **0.179.0** (`rust-v0.179.0`).
 
-**1.** Once, in Claude Code:
+[229 people asked for this](https://github.com/openai/codex/issues/28969) (counted on 2026-12-21).
+
+## Get it
+
+In Claude Code:
 
 ```text
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-**2.** There is no link to paste. The request appears when the mod is published. Until then this copy is the mod.
+then paste:
 
-To run it yourself: approve it in your own terminal, then `modjolt use`.
+```text
+Give me openai/codex rust-v0.179.0 with this exact mod: https://github.com/modjolt/mods/tree/9f90a5861b43ebd4406f83bf428bef2187b3b81f/codex-question-no-timeout and nothing else.
+```
 
-Nothing from the mod runs until you approve it in your own terminal. ModJolt is tested with Node.js 20, 22 and 24.
+ModJolt fetches Codex and only this folder, then asks for **your** approval in your own terminal before anything runs. The build and the tests run in the system sandbox with no network. Then `modjolt use --link` puts the new `codex` on your PATH. When Codex releases a new version, `modjolt update` moves to it, carries the change and tests it again.
 
-## Share
+You need Rust (stable), Node.js 20, 22 or 24, and git. Codex is a big Rust project: the first build took about 15 minutes here and needs tens of GB of free disk. The change is [about 100 lines in 9 files](patch.diff), Apache-2.0 like Codex.
 
-Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ModJolt mod.
+## How it was proven
+
+| Test | Without the mod | With it |
+|---|---|---|
+| a non-blocking question with the setting on is still open an hour later, nothing answered for you, no countdown shown | fails (test not there: `0 passed`) | passes |
+| `[tui] disable_question_auto_resolve = true` is read from `config.toml` | fails | passes |
+| without the setting, a question still auto-resolves after the grace period and countdown (Codex's own tests) | passes | passes |
+
+Codex's own `codex-tui` and `codex-config` tests: no new failures. One test (`returns_none_for_workspace_write`) fails here with and without the mod.
+
+**Limits:** only the terminal UI (`codex` in a terminal) is changed, not the IDE extension or the desktop app. The setting is not shown in the `/config` panel; set it in `config.toml`. Plan-mode questions already wait and are unchanged.
 
 ## Where it runs, and what was checked
 
