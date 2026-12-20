@@ -1,0 +1,17 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/transcript.txt",
+      "alt": "Terminal transcript: the checks of resource-globs passing",
+      "kind": "transcript",
+      "approved": true,
+      "size": 441,
+      "sha256": "1afeb9bd9ed9b0ccb5315a98b95d543bd9ba1a74dc05f6a30e0776c7837ac9d4",
+      "record": {
+        "content": "a02c572035aafd624b2e8ed2500593183e05d20d2efba31602cfb3c36b2740b6",
+        "date": "2026-12-20"
+      }
+    }
+  ]
+}

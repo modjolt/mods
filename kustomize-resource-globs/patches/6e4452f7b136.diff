@@ -1,0 +1,127 @@
+diff --git a/api/internal/loader/fileloader.go b/api/internal/loader/fileloader.go
+index 60ab0a09745a07761541f0798edbc44a2619d73e..e46680dffa264d7fd868b049a07e482e709e37b1 100644
+--- a/api/internal/loader/fileloader.go
++++ b/api/internal/loader/fileloader.go
+@@ -121,6 +121,27 @@ func (fl *FileLoader) Root() string {
+ 	return fl.root.String()
+ }
+ 
++// Glob returns the regular files in the loader's root that match pattern
++// (relative to the root), sorted by name and relative to the root.
++func (fl *FileLoader) Glob(pattern string) ([]string, error) {
++	matches, err := fl.fSys.Glob(filepath.Join(fl.Root(), pattern))
++	if err != nil {
++		return nil, err
++	}
++	var files []string
++	for _, m := range matches {
++		if fl.fSys.IsDir(m) {
++			continue
++		}
++		rel, err := filepath.Rel(fl.Root(), m)
++		if err != nil {
++			return nil, err
++		}
++		files = append(files, rel)
++	}
++	return files, nil
++}
++
+ func NewLoaderOrDie(
+ 	lr LoadRestrictorFunc,
+ 	fSys filesys.FileSystem, path string) *FileLoader {
+diff --git a/api/internal/target/kusttarget.go b/api/internal/target/kusttarget.go
+index eeb23bf70c234731c30235e3ece71e83ff6b224d..2e6add030b9c6b6ff2e325174bf2bf65c4864d92 100644
+--- a/api/internal/target/kusttarget.go
++++ b/api/internal/target/kusttarget.go
+@@ -7,6 +7,8 @@ import (
+ 	"encoding/json"
+ 	"fmt"
+ 	"os"
++	"path/filepath"
++	"sort"
+ 	"strings"
+ 
+ 	"sigs.k8s.io/kustomize/api/ifc"
+@@ -415,8 +417,81 @@ func (kt *KustTarget) removeValidatedByLabel(rm resmap.ResMap) error {
+ 
+ // accumulateResources fills the given resourceAccumulator
+ // with resources read from the given list of paths.
++// isResourcePattern says whether a resources entry is a local file pattern.
++// Only * and [ start a pattern: ? is left out because remote targets carry
++// query strings (?ref=...). Anything that looks remote is never a pattern.
++func isResourcePattern(path string) bool {
++	if !strings.ContainsAny(path, "*[") || strings.Contains(path, "?") {
++		return false
++	}
++	if load.IsRemoteFile(path) || strings.Contains(path, "://") || strings.HasPrefix(path, "git@") {
++		return false
++	}
++	first := strings.SplitN(filepath.ToSlash(path), "/", 2)[0]
++	return !(strings.Contains(first, ".") && !strings.HasPrefix(first, "."))
++}
++
++// expandResourceGlobs replaces each pattern in resources with the files it
++// matches. The scope is deliberately tight (kustomize#3205): the pattern may
++// only be in the file name, in one directory, never recursive; only .yaml and
++// .yml files match, never dotfiles or a kustomization file; matches load in
++// name order; a pattern that matches nothing is an error.
++func (kt *KustTarget) expandResourceGlobs(paths []string) ([]string, error) {
++	var out []string
++	for _, path := range paths {
++		if !isResourcePattern(path) {
++			out = append(out, path)
++			continue
++		}
++		dir, name := filepath.Split(filepath.Clean(path))
++		if strings.Contains(path, "**") || strings.ContainsAny(dir, "*[") {
++			return nil, fmt.Errorf("resource pattern %q: a pattern may only match file names in one directory (no ** and no pattern in a directory name)", path)
++		}
++		g, ok := kt.ldr.(interface {
++			Glob(string) ([]string, error)
++		})
++		if !ok {
++			return nil, fmt.Errorf("resource pattern %q: patterns work only for local files", path)
++		}
++		if _, err := filepath.Match(name, ""); err != nil {
++			return nil, fmt.Errorf("resource pattern %q: %w", path, err)
++		}
++		matches, err := g.Glob(path)
++		if err != nil {
++			return nil, fmt.Errorf("resource pattern %q: %w", path, err)
++		}
++		var files []string
++		for _, m := range matches {
++			base := filepath.Base(m)
++			ext := strings.ToLower(filepath.Ext(base))
++			if strings.HasPrefix(base, ".") || (ext != ".yaml" && ext != ".yml") {
++				continue
++			}
++			isKust := false
++			for _, k := range konfig.RecognizedKustomizationFileNames() {
++				if base == k {
++					isKust = true
++				}
++			}
++			if !isKust {
++				files = append(files, m)
++			}
++		}
++		if len(files) == 0 {
++			return nil, fmt.Errorf("resource pattern %q matched no .yaml or .yml files", path)
++		}
++		sort.Strings(files)
++		out = append(out, files...)
++	}
++	return out, nil
++}
++
+ func (kt *KustTarget) accumulateResources(
+ 	ra *accumulator.ResAccumulator, paths []string) (*accumulator.ResAccumulator, error) {
++	paths, err := kt.expandResourceGlobs(paths)
++	if err != nil {
++		return nil, err
++	}
+ 	for _, path := range paths {
+ 		// try loading resource as file then as base (directory or git repository)
+ 		if errF := kt.accumulateFile(ra, path); errF != nil {

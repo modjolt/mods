@@ -1,0 +1,114 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.7",
+  "id": "resource-globs",
+  "title": "Enable globbing in the resources field of kustomization.yaml, tightly scoped…",
+  "author": "ModJolt",
+  "app": "kubernetes-sigs/kustomize",
+  "upstream": "https://github.com/kubernetes-sigs/kustomize",
+  "base": {
+    "ref": "kustomize/v5.8.3",
+    "sha": "6e4452f7b136fb9a261afe60830867a875183a71"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "globs",
+      "run": "sh \"$MODJOLT_CHECKS/globs.sh\""
+    },
+    {
+      "name": "glob-rules",
+      "run": "sh \"$MODJOLT_CHECKS/glob-rules.sh\""
+    },
+    {
+      "name": "explicit-unchanged",
+      "run": "sh \"$MODJOLT_CHECKS/explicit-unchanged.sh\""
+    },
+    {
+      "name": "remote-untouched",
+      "run": "sh \"$MODJOLT_CHECKS/remote-untouched.sh\""
+    }
+  ],
+  "files": [
+    "api/internal/loader/fileloader.go",
+    "api/internal/target/kusttarget.go"
+  ],
+  "guards": [
+    "explicit-unchanged",
+    "remote-untouched"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "globs",
+      "glob-rules"
+    ],
+    "guards": [
+      "explicit-unchanged",
+      "remote-untouched"
+    ],
+    "on": {
+      "version": "kustomize/v5.8.3",
+      "commit": "6e4452f7b136fb9a261afe60830867a875183a71",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "date": "2026-12-20"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "kustomize/v5.8.3",
+      "commit": "6e4452f7b136fb9a261afe60830867a875183a71",
+      "content": "a02c572035aafd624b2e8ed2500593183e05d20d2efba31602cfb3c36b2740b6",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "globs",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "glob-rules",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "explicit-unchanged",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "remote-untouched",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-20",
+      "exact": true
+    },
+    "appTests": "run by the author with this mod (`modjolt test`): no new failures among the tests that ran. This is a partial answer: the app's own tests already fail on the untouched version here (28 failing line(s), exit 1), so some of them may have stopped early "
+  },
+  "setup": {
+    "install": "export GOTOOLCHAIN=local GOMODCACHE=\"$PWD/.apex/cache/gomod\" GOCACHE=\"$PWD/.apex/cache/go-build\" GOFLAGS=-modcacherw && (cd kustomize && go build -o /dev/null .) && cd api && go mod download",
+    "build": "export GOTOOLCHAIN=local GOMODCACHE=\"$PWD/.apex/cache/gomod\" GOCACHE=\"$PWD/.apex/cache/go-build\" GOFLAGS=-modcacherw GOPROXY=off && cd kustomize && go build -o \"$MODJOLT_BUILD/kustomize\" .",
+    "test": "export GOTOOLCHAIN=local GOMODCACHE=\"$PWD/.apex/cache/gomod\" GOCACHE=\"$PWD/.apex/cache/go-build\" GOFLAGS=-modcacherw GOPROXY=off && cd api && go test ./internal/target/... ./krusty/...",
+    "run": "$MODJOLT_BUILD/kustomize"
+  },
+  "hash": "a02c572035aafd624b2e8ed2500593183e05d20d2efba31602cfb3c36b2740b6",
+  "listing": {
+    "description": "Enable globbing in the resources field of kustomization.yaml, tightly scoped…, for kubernetes-sigs/kustomize kustomize/v5.8.3. Community mod by ModJolt. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "kustomize-mod",
+      "kustomize"
+    ]
+  }
+}
