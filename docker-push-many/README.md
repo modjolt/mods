@@ -8,7 +8,7 @@
 $ docker push org/api:1.4.2 org/api:1.4 org/api:latest org/worker:1.4.2
 ```
 
-Every name is checked before anything is pushed. If one push fails, the others still go, and the command fails at the end, naming each image that did not push. One image works exactly as before, and `--all-tags` still works per image. For the docker CLI **29.10.2**.
+Every name is checked before anything is pushed. If one push fails, the others still go, and the command fails at the end, naming each image that did not push. One image works exactly as before. For the docker CLI **29.10.2**.
 
 [496 people asked for this](https://github.com/docker/cli/issues/267) in an issue open since June 2017 (counted on 2026-12-20).
 
