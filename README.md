@@ -1,0 +1,31 @@
+<p align="center"><a href="https://github.com/modjolt/modjolt"><img src="images/modjolt-mark.png" alt="ModJolt" width="160"></a></p>
+
+<h1 align="center">ModJolt mods</h1>
+
+<p align="center"><strong>New features for open-source apps, made with <a href="https://github.com/modjolt/modjolt">ModJolt</a>.</strong><br>
+Each folder is one mod: one feature people asked for, its tests, and the app version it was proven on.</p>
+
+<p align="center"><a href="https://github.com/modjolt/modjolt"><strong>What is ModJolt? Start here →</strong></a></p>
+
+## Use a mod
+
+In Claude Code:
+
+```text
+/plugin install modjolt --marketplace modjolt/modjolt
+/modjolt:try <the mod's name>
+```
+
+ModJolt fetches the app, downloads only that mod's folder, and asks for your approval before anything runs. Its tests run locked away from your files, and when the app updates, `modjolt update` brings the feature along.
+
+## The mods
+
+<!-- MODS:BEGIN -->
+New mods land here first. The first 71 live in their own repositories: [the full catalog](https://github.com/modjolt/modjolt/blob/main/docs/CATALOG.md).
+<!-- MODS:END -->
+
+## Add yours
+
+Made a mod with ModJolt? Open a pull request with its folder (what `modjolt export <mod>` writes), or [tell us about it](https://github.com/modjolt/modjolt/issues/new?template=share-mod.yml). Every merged mod's author is credited on its page and in the [ModJolt README](https://github.com/modjolt/modjolt#help-out).
+
+Mods are unofficial: not made or endorsed by the apps' projects. Each mod's code change follows the licence of the app it changes; its folder says which.
