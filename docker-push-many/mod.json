@@ -1,0 +1,102 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.7",
+  "id": "push-many",
+  "title": "Allow docker push to push multiple tags or images in one command: docker…",
+  "author": "ModJolt",
+  "app": "docker/cli",
+  "upstream": "https://github.com/docker/cli",
+  "base": {
+    "ref": "v29.10.2",
+    "sha": "57d3ebd50e85d419aea23dcbab0d012e0863e930"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "push-many",
+      "run": "sh \"$MODJOLT_CHECKS/push-many.sh\""
+    },
+    {
+      "name": "push-many-errors",
+      "run": "sh \"$MODJOLT_CHECKS/push-many-errors.sh\""
+    },
+    {
+      "name": "push-one-unchanged",
+      "run": "sh \"$MODJOLT_CHECKS/push-one-unchanged.sh\""
+    }
+  ],
+  "files": [
+    "cli/command/image/push.go"
+  ],
+  "guards": [
+    "push-one-unchanged"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "push-many",
+      "push-many-errors"
+    ],
+    "guards": [
+      "push-one-unchanged"
+    ],
+    "on": {
+      "version": "v29.10.2",
+      "commit": "57d3ebd50e85d419aea23dcbab0d012e0863e930",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "date": "2026-12-20"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "v29.10.2",
+      "commit": "57d3ebd50e85d419aea23dcbab0d012e0863e930",
+      "content": "aa727f56895c9913ffbb7c4a604537b1457d75b05280d7c9a22c3c51df3abe92",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "push-many",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "push-many-errors",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "push-one-unchanged",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-20",
+      "exact": true
+    },
+    "appTests": "run by the author with this mod (`modjolt test`): no unexpected failures among the tests that ran. 2 app test(s) fail because of your mods and were accepted as intended"
+  },
+  "setup": {
+    "build": "S=\"$PWD/.apex/cache/src\" && mkdir -p \"$S\" && /usr/bin/rsync -a --delete --exclude \".*\" --exclude AGENTS.md --exclude CLAUDE.md --exclude GEMINI.md --exclude go.mod --exclude go.sum --exclude go.work --exclude go.work.sum --exclude package.json --exclude package-lock.json --exclude yarn.lock --exclude Cargo.toml --exclude requirements.txt --exclude pyproject.toml cli cli-plugins cmd internal opts pkg templates vendor \"$S/\" && cd \"$S\" && export GOTOOLCHAIN=local GOCACHE=\"$S/../go-build\" GOFLAGS=-mod=vendor && go build -o \"$MODJOLT_BUILD/docker\" ./cmd/docker",
+    "test": "S=\"$PWD/.apex/cache/src\" && mkdir -p \"$S\" && /usr/bin/rsync -a --delete --exclude \".*\" --exclude AGENTS.md --exclude CLAUDE.md --exclude GEMINI.md --exclude go.mod --exclude go.sum --exclude go.work --exclude go.work.sum --exclude package.json --exclude package-lock.json --exclude yarn.lock --exclude Cargo.toml --exclude requirements.txt --exclude pyproject.toml cli cli-plugins cmd internal opts pkg templates vendor \"$S/\" && cd \"$S\" && export GOTOOLCHAIN=local GOCACHE=\"$S/../go-build\" GOFLAGS=-mod=vendor && go test ./cli/command/image/...",
+    "run": "$MODJOLT_BUILD/docker",
+    "install": "S=\"$PWD/.apex/cache/src\" && mkdir -p \"$S\" && cp vendor.mod \"$S/go.mod\" && cp vendor.sum \"$S/go.sum\""
+  },
+  "hash": "aa727f56895c9913ffbb7c4a604537b1457d75b05280d7c9a22c3c51df3abe92",
+  "listing": {
+    "description": "Allow docker push to push multiple tags or images in one command: docker…, for docker/cli v29.10.2. Community mod by ModJolt. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "cli-mod",
+      "cli"
+    ]
+  }
+}
