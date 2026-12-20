@@ -23,6 +23,7 @@ ModJolt fetches the app, downloads only that mod's folder, and asks for your app
 <!-- MODS:BEGIN -->
 | Mod | App | The request |
 |---|---|---|
+| [kustomize-resource-globs](kustomize-resource-globs): `resources: [apps/*.yaml]`, one directory, tightly scoped | kustomize 5.8.3 | [kustomize#3205](https://github.com/kubernetes-sigs/kustomize/issues/3205), 185 votes, open since 2020 |
 | [docker-push-many](docker-push-many): `docker push a:1 b:2 c:3`, several images in one command | docker CLI 29.10.2 | [docker/cli#267](https://github.com/docker/cli/issues/267), 496 votes, open since 2017 |
 
 The first 71 mods live in their own repositories: [the full catalog](https://github.com/modjolt/modjolt/blob/main/docs/CATALOG.md).

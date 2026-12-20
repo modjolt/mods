@@ -1,53 +1,57 @@
-<!-- modjolt:generated start -->
+<a href="https://github.com/modjolt/modjolt"><img src="../images/modjolt-mark.png" alt="ModJolt" width="140"></a>
 
-# kubernetes-sigs/kustomize: Enable globbing in the resources field of kustomization.yaml, tightly scoped…
+# kustomize, with patterns in `resources`
 
-**ModJolt**
+**Made with [ModJolt](https://github.com/modjolt/modjolt):** describe the feature you want in an open-source app, Claude Code builds it, and ModJolt tests it and keeps it working when the app updates. Not endorsed by the Kubernetes project.
 
-A community mod. Not reviewed by ModJolt. Not endorsed by kustomize.
-
-Enable globbing in the resources field of kustomization.yaml, tightly scoped as the maintainers asked: one directory, .yaml/.yml files only, not recursive (kubernetes-sigs/kustomize#3205)
-
-Terminal transcript: the checks of resource-globs passing (mod content `a02c572035aa`, 2026-12-20):
-
-```text
-$ modjolt check resource-globs
-  ✓ globs  794ms
-  ✓ glob-rules  214ms
-  ✓ explicit-unchanged  166ms
-  ✓ remote-untouched  251ms
-✓ 4 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-20)
-
---- globs: sh "$MODJOLT_CHECKS/globs.sh"
-ok
-
---- glob-rules: sh "$MODJOLT_CHECKS/glob-rules.sh"
-ok
-
---- explicit-unchanged: sh "$MODJOLT_CHECKS/explicit-unchanged.sh"
-ok
-
---- remote-untouched: sh "$MODJOLT_CHECKS/remote-untouched.sh"
-ok
+```yaml
+# kustomization.yaml
+resources:
+- deployments/*.yaml
+- configmaps/*.yml
+- base
 ```
 
-## Use
+`kustomize build` loads every matching file of that one directory, in name order. For kustomize **5.8.3**. It follows the tight scope the maintainers described in the thread:
 
-**1.** Once, in Claude Code:
+- the pattern is only in the file name: one directory, never recursive (`**` and `apps-*/x.yaml` are refused with a clear message);
+- only `.yaml` and `.yml` files match, never dotfiles, and never a `kustomization.yaml` in that directory;
+- a pattern that matches nothing is an error, so a typo can't silently drop resources;
+- `?` is not a pattern character, and remote targets (`github.com/...?ref=`, `git@...`, `https://...`) are never read as patterns;
+- only in `resources:`; explicit files and bases work exactly as before.
+
+[185 people asked for this](https://github.com/kubernetes-sigs/kustomize/issues/3205) in an issue open since November 2020 (counted on 2026-12-20).
+
+## Get it
+
+In Claude Code:
 
 ```text
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-**2.** There is no link to paste. The request appears when the mod is published. Until then this copy is the mod.
+then paste:
 
-To run it yourself: approve it in your own terminal, then `modjolt use`.
+```text
+Give me kubernetes-sigs/kustomize kustomize/v5.8.3 with this exact mod: https://github.com/modjolt/mods/tree/310c0dfeda50f04b14af8dac119427c4014f5a06/kustomize-resource-globs and nothing else.
+```
 
-Nothing from the mod runs until you approve it in your own terminal. ModJolt is tested with Node.js 20, 22 and 24.
+ModJolt fetches kustomize and only this folder, then asks for **your** approval in your own terminal before anything runs. Its tests run in the system sandbox with no network. Then `modjolt use --link` puts the new `kustomize` on your PATH. When kustomize releases a new version, `modjolt update` moves to it, carries the change and tests it again.
 
-## Share
+You need Go 1.27, Node.js 20, 22 or 24, and git. The change is [two files, about 100 lines](patch.diff), Apache-2.0 like kustomize.
 
-Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ModJolt mod.
+## How it was proven
+
+| Test | Without the mod | With it |
+|---|---|---|
+| `apps/*.yaml` and `apps/*.yml` load a, b, c in name order; dotfiles, `.txt` and subfolders are left out | fails: `evalsymlink failure on '.../apps/*.yaml'` | passes |
+| no match, `**` and a pattern in a directory name are refused; a `kustomization.yaml` is never swept in | fails | passes |
+| explicit files and bases build as before | passes | passes |
+| a remote target with `?ref=` is never read as a pattern | passes | passes |
+
+kustomize's own tests (`api/internal/target`, `api/krusty`): no new failures. The ones that fail need the network, and fail the same way without the mod. The remote-target guard was added after those tests caught a first version that read `?ref=` as a pattern.
+
+**Limits:** `kubectl kustomize` (built into kubectl) is not changed, only the `kustomize` binary. `kustomize edit` does not write patterns. The [eschewed features](https://kubectl.docs.kubernetes.io/faq/kustomize/eschewedfeatures/) doc is not updated.
 
 ## Where it runs, and what was checked
 
