@@ -1,52 +1,52 @@
-<!-- modjolt:generated start -->
+<a href="https://github.com/modjolt/modjolt"><img src="../images/modjolt-mark.png" alt="ModJolt" width="140"></a>
 
-# openai/codex: The @ file search can find files that .gitignore hides: [tui]…
+# Codex CLI, with @ search that finds git-ignored files
 
-**ModJolt**
+**Made with [ModJolt](https://github.com/modjolt/modjolt):** describe the feature you want in an open-source app, Claude Code builds it, and ModJolt tests it and keeps it working when the app updates. Not affiliated with or endorsed by OpenAI.
 
-A community mod. Not reviewed by ModJolt. Not endorsed by codex.
+Codex's `@` file search only lists files that git doesn't ignore, so scratch scripts, sample data and notes in folders like `playground/`, `temp/` or `.local/` can't be mentioned. This adds one setting:
 
-The @ file search can find files that .gitignore hides: [tui] file_search_respect_gitignore = false turns off .gitignore, .ignore and git exclude rules for @ search (the .git folder stays out). Default unchanged.
-
-Terminal transcript: the checks of file-search-ignored passing (mod content `ebe9545a2847`, 2026-12-21):
-
-```text
-$ modjolt check file-search-ignored
-  ✓ finds-ignored  219s
-  ✓ config-key  18s
-  ✓ search-unchanged  2.8s
-✓ 3 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
-
---- finds-ignored: sh "$MODJOLT_CHECKS/finds-ignored.sh"
-ok: file_search::modjolt_tests::finds_gitignored_files_when_disabled
-ok: file_search::modjolt_tests::git_folder_stays_out_when_disabled
-ok: file_search::modjolt_tests::default_hides_gitignored_files
-
---- config-key: sh "$MODJOLT_CHECKS/config-key.sh"
-ok: config_toml::tui_config_tests::modjolt_config_toml_deserializes_file_search_respect_gitignore
-
---- search-unchanged: sh "$MODJOLT_CHECKS/search-unchanged.sh"
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
-test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+```toml
+# ~/.codex/config.toml
+[tui]
+file_search_respect_gitignore = false
 ```
 
-## Use
+With it, `@` also lists files that `.gitignore`, `.ignore` or git's exclude rules hide. The `.git` folder itself stays out. Without it, Codex behaves exactly as it ships. For Codex CLI **0.179.0** (`rust-v0.179.0`).
 
-**1.** Once, in Claude Code:
+[153 people asked for this](https://github.com/openai/codex/issues/2952) (counted on 2026-12-21).
+
+## Get it
+
+In Claude Code:
 
 ```text
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-**2.** There is no link to paste. The request appears when the mod is published. Until then this copy is the mod.
+then paste:
 
-To run it yourself: approve it in your own terminal, then `modjolt use`.
+```text
+Give me openai/codex rust-v0.179.0 with this exact mod: https://github.com/modjolt/mods/tree/84e8dd33040af7ac9b109989b3eaabbd2c56f121/codex-file-search-ignored and nothing else.
+```
 
-Nothing from the mod runs until you approve it in your own terminal. ModJolt is tested with Node.js 20, 22 and 24.
+ModJolt fetches Codex and only this folder, then asks for **your** approval in your own terminal before anything runs. The build and the tests run in the system sandbox with no network. Then `modjolt use --link` puts the new `codex` on your PATH. When Codex releases a new version, `modjolt update` moves to it, carries the change and tests it again.
 
-## Share
+You need Rust (stable), Node.js 20, 22 or 24, and git. Codex is a big Rust project: the first build took about 15 minutes here and needs tens of GB of free disk. The change is [about 120 lines in 5 files, most of it tests](patch.diff), Apache-2.0 like Codex.
 
-Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ModJolt mod.
+## How it was proven
+
+| Test | Without the mod | With it |
+|---|---|---|
+| with the setting off, `@` search finds `playground/modjolt-sample-data.json` in a git-ignored folder, and still finds tracked files | fails (test not there: `0 passed`) | passes |
+| with the setting off, nothing from the `.git` folder shows up | fails (test not there) | passes |
+| without the setting, the ignored file stays hidden | fails (test not there) | passes |
+| `[tui] file_search_respect_gitignore = false` is read from `config.toml` | fails | passes |
+| Codex's own file-search tests (gitignore scoping, matching, sessions) | pass | pass |
+
+The search tests run Codex's real file search on a temporary repository with the exact options the TUI uses. Codex's own `codex-tui` and `codex-config` tests: no new failures. One test (`returns_none_for_workspace_write`) fails here with and without the mod.
+
+**Limits:** only the terminal UI's `@` search (`codex` in a terminal) is changed, not the IDE extension or the desktop app. With the setting off, ignored build folders such as `node_modules` or `target` show up in results too. The setting is not in the `/config` panel; set it in `config.toml`.
 
 ## Where it runs, and what was checked
 
