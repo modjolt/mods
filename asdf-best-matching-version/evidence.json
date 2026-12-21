@@ -1,0 +1,17 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/transcript.txt",
+      "alt": "Terminal transcript: the checks of best-matching-version passing",
+      "kind": "transcript",
+      "approved": true,
+      "size": 1645,
+      "sha256": "24e4b983226e34cf5ec7d2213c356ce98517fe24dbc1e1ffd9a3d570af4c335f",
+      "record": {
+        "content": "efdb182a86ee0382c97a6793047af24e6f28ec8c2eea140e5fd6ed13082e79a2",
+        "date": "2026-12-21"
+      }
+    }
+  ]
+}

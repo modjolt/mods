@@ -1,0 +1,307 @@
+diff --git a/docs/manage/configuration.md b/docs/manage/configuration.md
+index afd014cee00a36158bfd2f0157e442143914ed43..dfec669d94d15084e2cae7e5ef066c22c2071660 100644
+--- a/docs/manage/configuration.md
++++ b/docs/manage/configuration.md
+@@ -70,6 +70,15 @@ Plugins **with support** can read the versions files used by other version manag
+ | `no` <Badge type="tip" text="default" vertical="middle" /> | Use `.tool-versions` to read versions                                      |
+ | `yes`                                                      | Use plugin fallback to legacy version files (`.ruby-version`) if available |
+ 
++### `use_best_matching_version`
++
++Let a partial version in `.tool-versions`, such as `python 3.12` or `nodejs 20`, use the highest installed version that starts with it. `3.2` matches `3.2.10` but not `3.20.0`. An exact version that is installed always wins, and nothing is installed for you.
++
++| Options                                                    | Description                                                         |
++| :--------------------------------------------------------- | :------------------------------------------------------------------ |
++| `no` <Badge type="tip" text="default" vertical="middle" /> | A version must be installed exactly as written                      |
++| `yes`                                                      | A partial version uses the highest installed version that matches it |
++
+ ### `always_keep_download`
+ 
+ Configure the `asdf install` command to keep or delete the source code or binary it downloads.
+diff --git a/internal/config/config.go b/internal/config/config.go
+index 9e75ce58508391c1b6610b053c8275568eaa233b..09e6b9df67edd8c1e7662c81fb73395dc5b3f014 100644
+--- a/internal/config/config.go
++++ b/internal/config/config.go
+@@ -51,6 +51,7 @@ type Settings struct {
+ 	PluginRepositoryLastCheckDuration PluginRepoCheckDuration
+ 	DisablePluginShortNameRepository  bool
+ 	Concurrency                       string
++	UseBestMatchingVersion            bool
+ }
+ 
+ func defaultConfig(dataDir, configFile string) *Config {
+@@ -70,6 +71,7 @@ func defaultSettings() *Settings {
+ 		AlwaysKeepDownload:                false,
+ 		PluginRepositoryLastCheckDuration: pluginRepoCheckDurationDefault,
+ 		DisablePluginShortNameRepository:  false,
++		UseBestMatchingVersion:            false,
+ 		Concurrency:                       getConcurrency("auto"),
+ 	}
+ }
+@@ -141,6 +143,17 @@ func (c *Config) LegacyVersionFile() (bool, error) {
+ 	return c.Settings.LegacyVersionFile, nil
+ }
+ 
++// UseBestMatchingVersion loads the asdfrc if it isn't already loaded and
++// fetches the flag that lets a partial version use the best installed match
++func (c *Config) UseBestMatchingVersion() (bool, error) {
++	err := c.loadSettings()
++	if err != nil {
++		return false, err
++	}
++
++	return c.Settings.UseBestMatchingVersion, nil
++}
++
+ // AlwaysKeepDownload loads the asdfrc if it isn't already loaded and fetches
+ // the keep downloads boolean flag
+ func (c *Config) AlwaysKeepDownload() (bool, error) {
+@@ -245,6 +258,7 @@ func loadSettings(asdfrcPath string) (Settings, error) {
+ 	boolOverride(&settings.LegacyVersionFile, mainConf, "legacy_version_file")
+ 	boolOverride(&settings.AlwaysKeepDownload, mainConf, "always_keep_download")
+ 	boolOverride(&settings.DisablePluginShortNameRepository, mainConf, "disable_plugin_short_name_repository")
++	boolOverride(&settings.UseBestMatchingVersion, mainConf, "use_best_matching_version")
+ 
+ 	concurrency := strings.ToLower(mainConf.Key("concurrency").String())
+ 	if concurrency != "" {
+diff --git a/internal/resolve/resolve.go b/internal/resolve/resolve.go
+index 4eeaae6e71a5e3fb9f47f0166fac8a594bdc7492..d515a46142d3f797507ee18d0aece66e3c3e4290 100644
+--- a/internal/resolve/resolve.go
++++ b/internal/resolve/resolve.go
+@@ -4,12 +4,16 @@
+ package resolve
+ 
+ import (
++	"cmp"
+ 	"fmt"
+ 	"os"
+ 	"path"
++	"slices"
++	"strconv"
+ 	"strings"
+ 
+ 	"github.com/asdf-vm/asdf/internal/config"
++	"github.com/asdf-vm/asdf/internal/installs"
+ 	"github.com/asdf-vm/asdf/internal/plugins"
+ 	"github.com/asdf-vm/asdf/internal/toolversions"
+ )
+@@ -24,6 +28,147 @@ type ToolVersions struct {
+ // Version takes a plugin and a directory and resolves the tool to one or more
+ // versions.
+ func Version(conf config.Config, plugin plugins.Plugin, directory string) (versions ToolVersions, found bool, err error) {
++	versions, found, err = findVersion(conf, plugin, directory)
++	if err == nil && found {
++		versions.Versions = bestMatches(conf, plugin, versions.Versions)
++	}
++
++	return versions, found, err
++}
++
++// bestMatches applies use_best_matching_version: a version that is not
++// installed but starts installed ones (3.2 for 3.2.10) becomes the highest of
++// them. Without the setting, or with no match, versions are returned as they are.
++func bestMatches(conf config.Config, plugin plugins.Plugin, versions []string) []string {
++	enabled, err := conf.UseBestMatchingVersion()
++	if err != nil || !enabled {
++		return versions
++	}
++
++	installed, err := installs.Installed(conf, plugin)
++	if err != nil || len(installed) == 0 {
++		return versions
++	}
++
++	matched := make([]string, 0, len(versions))
++	for _, version := range versions {
++		matched = append(matched, bestMatch(version, installed))
++	}
++
++	return matched
++}
++
++func bestMatch(requested string, installed []string) string {
++	if toolversions.Parse(requested).Type != "version" || slices.Contains(installed, requested) {
++		return requested
++	}
++
++	best := ""
++	for _, candidate := range installed {
++		if isVersionPrefix(requested, candidate) && (best == "" || compareVersions(candidate, best) > 0) {
++			best = candidate
++		}
++	}
++
++	if best == "" {
++		return requested
++	}
++
++	return best
++}
++
++// isVersionPrefix reports whether version continues prefix at a boundary:
++// 3.2 matches 3.2.10 but not 3.20.0.
++func isVersionPrefix(prefix, version string) bool {
++	if prefix == "" || len(version) <= len(prefix) || !strings.HasPrefix(version, prefix) {
++		return false
++	}
++
++	return !(isDigit(prefix[len(prefix)-1]) && isDigit(version[len(prefix)]))
++}
++
++// compareVersions compares two versions part by part, numbers as numbers.
++// When one version is the other plus more parts, a following letter marks a
++// pre-release (3.12.0rc1 < 3.12.0) and anything else a later version.
++func compareVersions(a, b string) int {
++	partsA, partsB := versionParts(a), versionParts(b)
++	for i := 0; i < len(partsA) && i < len(partsB); i++ {
++		if c := comparePart(partsA[i], partsB[i]); c != 0 {
++			return c
++		}
++	}
++
++	switch {
++	case len(partsA) == len(partsB):
++		return 0
++	case len(partsA) > len(partsB):
++		return extraPartsOrder(partsA[len(partsB)])
++	default:
++		return -extraPartsOrder(partsB[len(partsA)])
++	}
++}
++
++func extraPartsOrder(firstExtra string) int {
++	if firstExtra != "" && isLetter(firstExtra[0]) {
++		return -1
++	}
++
++	return 1
++}
++
++func comparePart(a, b string) int {
++	numA, errA := strconv.Atoi(a)
++	numB, errB := strconv.Atoi(b)
++	switch {
++	case errA == nil && errB == nil:
++		return cmp.Compare(numA, numB)
++	case errA == nil:
++		return 1
++	case errB == nil:
++		return -1
++	default:
++		return strings.Compare(a, b)
++	}
++}
++
++// versionParts splits 3.12.0rc1 into 3, 12, 0, rc, 1: runs of digits and runs
++// of letters, dropping separators.
++func versionParts(version string) []string {
++	parts := []string{}
++	current := ""
++	for i := 0; i < len(version); i++ {
++		char := version[i]
++		if !isDigit(char) && !isLetter(char) {
++			if current != "" {
++				parts = append(parts, current)
++			}
++			current = ""
++			continue
++		}
++
++		if current != "" && isDigit(char) != isDigit(current[0]) {
++			parts = append(parts, current)
++			current = ""
++		}
++		current += string(char)
++	}
++
++	if current != "" {
++		parts = append(parts, current)
++	}
++
++	return parts
++}
++
++func isDigit(char byte) bool {
++	return char >= '0' && char <= '9'
++}
++
++func isLetter(char byte) bool {
++	return (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z')
++}
++
++func findVersion(conf config.Config, plugin plugins.Plugin, directory string) (versions ToolVersions, found bool, err error) {
+ 	version, envVariableName, found := findVersionsInEnv(plugin.Name)
+ 	if found {
+ 		return ToolVersions{Versions: version, Source: envVariableName}, true, nil
+diff --git a/internal/resolve/resolve_test.go b/internal/resolve/resolve_test.go
+index 34846c1a31487cf61084eb2a64316ca1cc9bbed3..99d1a40a6093fd8527cd2974835bd8b415533443 100644
+--- a/internal/resolve/resolve_test.go
++++ b/internal/resolve/resolve_test.go
+@@ -253,3 +253,60 @@ func TestVariableVersionName(t *testing.T) {
+ 		})
+ 	}
+ }
++
++func TestVersionBestMatching(t *testing.T) {
++	testDataDir := t.TempDir()
++	conf := config.Config{DataDir: testDataDir, DefaultToolVersionsFilename: ".tool-versions", ConfigFile: "testdata/asdfrc-best-matching"}
++	_, err := repotest.InstallPlugin("dummy_plugin", conf.DataDir, testPluginName)
++	assert.Nil(t, err)
++	plugin := plugins.New(conf, testPluginName)
++	for _, version := range []string{"3.2.1", "3.2.10", "3.20.0"} {
++		assert.Nil(t, os.MkdirAll(filepath.Join(testDataDir, "installs", testPluginName, version), 0o777))
++	}
++
++	resolveIn := func(t *testing.T, contents string) []string {
++		currentDir := t.TempDir()
++		err := os.WriteFile(filepath.Join(currentDir, ".tool-versions"), []byte(contents), 0o666)
++		assert.Nil(t, err)
++		toolVersion, found, err := Version(conf, plugin, currentDir)
++		assert.Nil(t, err)
++		assert.True(t, found)
++		return toolVersion.Versions
++	}
++
++	t.Run("uses the highest installed version that starts with a partial version", func(t *testing.T) {
++		assert.Equal(t, []string{"3.2.10"}, resolveIn(t, testPluginName+" 3.2\n"))
++		assert.Equal(t, []string{"3.20.0"}, resolveIn(t, testPluginName+" 3\n"))
++	})
++
++	t.Run("keeps exact, missing and non-version entries", func(t *testing.T) {
++		assert.Equal(t, []string{"3.2.1"}, resolveIn(t, testPluginName+" 3.2.1\n"))
++		assert.Equal(t, []string{"4"}, resolveIn(t, testPluginName+" 4\n"))
++		assert.Equal(t, []string{"4", "system"}, resolveIn(t, testPluginName+" 4 system\n"))
++	})
++
++	t.Run("does nothing without the setting", func(t *testing.T) {
++		plain := conf
++		plain.ConfigFile = "testdata/asdfrc"
++		currentDir := t.TempDir()
++		assert.Nil(t, os.WriteFile(filepath.Join(currentDir, ".tool-versions"), []byte(testPluginName+" 3.2\n"), 0o666))
++		toolVersion, _, err := Version(plain, plugins.New(plain, testPluginName), currentDir)
++		assert.Nil(t, err)
++		assert.Equal(t, []string{"3.2"}, toolVersion.Versions)
++	})
++}
++
++func TestCompareVersions(t *testing.T) {
++	assert.Equal(t, 1, compareVersions("3.2.10", "3.2.9"))
++	assert.Equal(t, -1, compareVersions("3.12.0rc1", "3.12.0"))
++	assert.Equal(t, 1, compareVersions("3.12.0", "3.12.0rc1"))
++	assert.Equal(t, 1, compareVersions("8.0.412+8", "8.0.412"))
++	assert.Equal(t, 0, compareVersions("1.0", "1.0"))
++}
++
++func TestIsVersionPrefix(t *testing.T) {
++	assert.True(t, isVersionPrefix("3.2", "3.2.10"))
++	assert.False(t, isVersionPrefix("3.2", "3.20.0"))
++	assert.True(t, isVersionPrefix("adoptopenjdk-8", "adoptopenjdk-8.0.412+8"))
++	assert.False(t, isVersionPrefix("3.2", "3.2"))
++}
+diff --git a/internal/resolve/testdata/asdfrc-best-matching b/internal/resolve/testdata/asdfrc-best-matching
+new file mode 100644
+index 0000000000000000000000000000000000000000..036ed6aa5c2095138dc7c1f75a5a8ab2a922bed6
+--- /dev/null
++++ b/internal/resolve/testdata/asdfrc-best-matching
+@@ -0,0 +1 @@
++use_best_matching_version = yes

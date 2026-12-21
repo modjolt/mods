@@ -1,0 +1,122 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.7",
+  "id": "best-matching-version",
+  "title": "Use the best installed match for a partial version in .tool-versions, behind…",
+  "author": "ModJolt",
+  "app": "asdf-vm/asdf",
+  "upstream": "https://github.com/asdf-vm/asdf",
+  "base": {
+    "ref": "v0.20.2",
+    "sha": "cb72590e9f9691b6e651aecfe4b0c9334adff41b"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "partial-picks-best",
+      "run": "sh \"$MODJOLT_CHECKS/partial-picks-best.sh\""
+    },
+    {
+      "name": "default-unchanged",
+      "run": "sh \"$MODJOLT_CHECKS/default-unchanged.sh\""
+    },
+    {
+      "name": "exact-and-missing",
+      "run": "sh \"$MODJOLT_CHECKS/exact-and-missing.sh\""
+    },
+    {
+      "name": "go-tests",
+      "run": "export GOCACHE=\"$PWD/.apex/cache/go-build\" GOFLAGS=-modcacherw GOTOOLCHAIN=local GOPROXY=off && go test ./internal/resolve/... ./internal/config/... ./internal/shims/..."
+    }
+  ],
+  "files": [
+    "docs/manage/configuration.md",
+    "internal/config/config.go",
+    "internal/resolve/resolve.go",
+    "internal/resolve/resolve_test.go",
+    "internal/resolve/testdata/asdfrc-best-matching"
+  ],
+  "guards": [
+    "default-unchanged",
+    "exact-and-missing",
+    "go-tests"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "partial-picks-best"
+    ],
+    "guards": [
+      "default-unchanged",
+      "exact-and-missing",
+      "go-tests"
+    ],
+    "on": {
+      "version": "v0.20.2",
+      "commit": "cb72590e9f9691b6e651aecfe4b0c9334adff41b",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "date": "2026-12-21"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "v0.20.2",
+      "commit": "cb72590e9f9691b6e651aecfe4b0c9334adff41b",
+      "content": "efdb182a86ee0382c97a6793047af24e6f28ec8c2eea140e5fd6ed13082e79a2",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "partial-picks-best",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "default-unchanged",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "exact-and-missing",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "go-tests",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-21",
+      "exact": true
+    },
+    "appTests": "run by the author with this mod (`modjolt test`): the app's own tests pass with your mods"
+  },
+  "setup": {
+    "install": "go mod download",
+    "test": "export GOCACHE=\"$PWD/.apex/cache/go-build\" GOFLAGS=-modcacherw GOTOOLCHAIN=local GOPROXY=off && go test ./internal/...",
+    "build": "export GOCACHE=\"$PWD/.apex/cache/go-build\" GOFLAGS=-modcacherw GOTOOLCHAIN=local GOPROXY=off && go build -o \"$MODJOLT_BUILD/asdf\" ./cmd/asdf",
+    "hints": [
+      "checks should run the built program from \"$MODJOLT_BUILD/<name>\" instead of building it themselves"
+    ],
+    "run": ".apex/build/asdf"
+  },
+  "hash": "efdb182a86ee0382c97a6793047af24e6f28ec8c2eea140e5fd6ed13082e79a2",
+  "listing": {
+    "description": "Use the best installed match for a partial version in .tool-versions, behind…, for asdf-vm/asdf v0.20.2. Community mod by ModJolt. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "asdf-mod",
+      "asdf",
+      "go"
+    ]
+  }
+}

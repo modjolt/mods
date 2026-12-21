@@ -1,0 +1,35 @@
+$ modjolt check best-matching-version
+  ✓ partial-picks-best  726ms
+  ✓ default-unchanged  531ms
+  ✓ exact-and-missing  632ms
+  ✓ go-tests  1.5s
+✓ 4 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
+
+--- partial-picks-best: sh "$MODJOLT_CHECKS/partial-picks-best.sh"
+dummy 3.2 -> dummy 3.2.10
+dummy 3 -> dummy 3.20.0
+asdf current: Name            Version         Source                                                                                       Installed
+dummy           3.20.0          <app>/.apex/cache/bmv-partial/project/.tool-versions true
+ok: partial versions use the best installed match
+
+--- default-unchanged: sh "$MODJOLT_CHECKS/default-unchanged.sh"
+exit 126: No version is set for command hello
+Consider adding one of the following versions in your config file at <app>/.apex/cache/bmv-default/project/.tool-versions
+dummy 3.20.0
+dummy 3.2.10
+dummy 3.2.1
+ok: unchanged without the setting
+
+--- exact-and-missing: sh "$MODJOLT_CHECKS/exact-and-missing.sh"
+dummy 3.2.1 -> dummy 3.2.1
+dummy 4 -> exit 126: No version is set for command hello
+Consider adding one of the following versions in your config file at <app>/.apex/cache/bmv-exact/project/.tool-versions
+dummy 3.20.0
+dummy 3.2.10
+dummy 3.2.1
+ok: exact versions and missing versions behave as before
+
+--- go-tests: export GOCACHE="$PWD/.apex/cache/go-build" GOFLAGS=-modcacherw GOTOOLCHAIN=local GOPROXY=off && go test ./internal/resolve/... ./internal/config/... ./internal/shims/...
+ok  	github.com/asdf-vm/asdf/internal/resolve	(cached)
+ok  	github.com/asdf-vm/asdf/internal/config	(cached)
+ok  	github.com/asdf-vm/asdf/internal/shims	(cached)
