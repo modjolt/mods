@@ -25,7 +25,7 @@ In Claude Code:
 then paste:
 
 ```text
-Give me sequelize/cli v6.6.5 with this exact mod: https://github.com/modjolt/mods/tree/fa386618658ae70d7b0d077a35567b9eb0c59f02/sequelize-cli-migrate-transaction and nothing else.
+Give me sequelize/cli v6.6.5 with this exact mod: https://github.com/modjolt/mods/tree/fa386618658ae70d7b0d077a35567b9eb0c59f02/sequelize-cli-migrate-transaction and nothing else. It needs the build step: set it with modjolt config build "npm run build" before the import.
 ```
 
 ModJolt fetches sequelize-cli and only this folder, then asks for **your** approval in your own terminal before anything runs. The tests run in the system sandbox with no network. You get a built `lib/sequelize`; run it from your project folder, in place of `npx sequelize-cli`. When sequelize-cli releases a new version, `modjolt update` moves to it, carries the change and tests it again.
