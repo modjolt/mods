@@ -1,0 +1,119 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.7",
+  "id": "not-ready-pods",
+  "title": "kubectl get pods --not-ready: list only pods that are not ready (pending,…",
+  "author": "ModJolt",
+  "app": "kubernetes/kubernetes",
+  "upstream": "https://github.com/kubernetes/kubernetes",
+  "base": {
+    "ref": "v1.38.0",
+    "sha": "bc998a1c03da86cbfa27d4904077a94ac827033f"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "not-ready",
+      "run": "sh \"$MODJOLT_CHECKS/not-ready.sh\""
+    },
+    {
+      "name": "all-pods",
+      "run": "sh \"$MODJOLT_CHECKS/all-pods.sh\""
+    },
+    {
+      "name": "get-tests",
+      "run": "sh \"$MODJOLT_CHECKS/get-tests.sh\"",
+      "timeout": 1500
+    }
+  ],
+  "files": [
+    "staging/src/k8s.io/kubectl/pkg/cmd/get/get.go",
+    "staging/src/k8s.io/kubectl/pkg/cmd/get/not_ready.go",
+    "staging/src/k8s.io/kubectl/pkg/cmd/get/not_ready_test.go"
+  ],
+  "checkChanges": [
+    {
+      "at": "2026-12-21T06:01:23.562Z",
+      "reason": "wait for the stopped fake API server so the shell prints no 'Terminated' line; no change to what is checked",
+      "files": [
+        "checks/lib.sh changed"
+      ]
+    }
+  ],
+  "guards": [
+    "all-pods",
+    "get-tests"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "not-ready"
+    ],
+    "guards": [
+      "all-pods",
+      "get-tests"
+    ],
+    "on": {
+      "version": "v1.38.0",
+      "commit": "bc998a1c03da86cbfa27d4904077a94ac827033f",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "date": "2026-12-21"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "v1.38.0",
+      "commit": "bc998a1c03da86cbfa27d4904077a94ac827033f",
+      "content": "4edda85638e663d5fb5f3da6b00d3f9148cb1727cc4bc51c8576e487db1077c0",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "not-ready",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "all-pods",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "get-tests",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-21",
+      "exact": true
+    },
+    "appTests": "run by the author with this mod (`modjolt test`): the app's own tests pass with your mods"
+  },
+  "setup": {
+    "test": "export GOCACHE=\"$PWD/.apex/cache/go-build\" GOWORK=\"$PWD/go.work\" GOFLAGS=-modcacherw GOTOOLCHAIN=local GOPROXY=off && go test k8s.io/kubectl/pkg/cmd/get/... k8s.io/kubectl/pkg/cmd/util/...",
+    "build": "export GOCACHE=\"$PWD/.apex/cache/go-build\" GOWORK=\"$PWD/go.work\" GOFLAGS=-modcacherw GOTOOLCHAIN=local GOPROXY=off && go build -o \"$MODJOLT_BUILD/kubectl\" ./cmd/kubectl",
+    "hints": [
+      "checks should run the built program from \"$MODJOLT_BUILD/<name>\" instead of building it themselves"
+    ],
+    "install": "true",
+    "run": "$MODJOLT_BUILD/kubectl"
+  },
+  "hash": "4edda85638e663d5fb5f3da6b00d3f9148cb1727cc4bc51c8576e487db1077c0",
+  "listing": {
+    "description": "kubectl get pods --not-ready: list only pods that are not ready (pending,…, for kubernetes/kubernetes v1.38.0. Community mod by ModJolt. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "kubernetes-mod",
+      "kubernetes",
+      "go"
+    ]
+  }
+}

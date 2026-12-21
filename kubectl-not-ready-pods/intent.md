@@ -1,0 +1,1 @@
+kubectl get pods --not-ready: list only pods that are not ready (pending, failed, unknown, or running with a container not ready); completed pods are left out. Works with table output and -o name/json/yaml. Without the flag nothing changes.

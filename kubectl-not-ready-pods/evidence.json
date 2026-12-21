@@ -1,0 +1,17 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/transcript.txt",
+      "alt": "Terminal transcript: the checks of not-ready-pods passing",
+      "kind": "transcript",
+      "approved": true,
+      "size": 629,
+      "sha256": "529215cd7d70492db64c3e81d8f545ee8e8f26a75b5ed89696fb109e04df8ac5",
+      "record": {
+        "content": "4edda85638e663d5fb5f3da6b00d3f9148cb1727cc4bc51c8576e487db1077c0",
+        "date": "2026-12-21"
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+$ modjolt check not-ready-pods
+  ✓ not-ready  1.6s
+  ✓ all-pods  465ms
+  ✓ get-tests  2.8s
+✓ 3 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
+
+--- not-ready: sh "$MODJOLT_CHECKS/not-ready.sh"
+NAME           STATUS
+web-starting   Running
+web-pending    Pending
+job-failed     Failed
+pod/web-starting
+pod/web-pending
+pod/job-failed
+
+--- all-pods: sh "$MODJOLT_CHECKS/all-pods.sh"
+NAME           STATUS
+web-ready      Running
+web-starting   Running
+web-pending    Pending
+job-done       Succeeded
+job-failed     Failed
+
+--- get-tests: sh "$MODJOLT_CHECKS/get-tests.sh"
+ok  	k8s.io/kubectl/pkg/cmd/get	(cached)
