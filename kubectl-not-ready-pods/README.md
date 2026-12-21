@@ -1,60 +1,49 @@
-<!-- modjolt:generated start -->
+<a href="https://github.com/modjolt/modjolt"><img src="../images/modjolt-mark.png" alt="ModJolt" width="140"></a>
 
-# kubernetes/kubernetes: kubectl get pods --not-ready: list only pods that are not ready (pending,…
+# kubectl get pods --not-ready
 
-**ModJolt**
+**Made with [ModJolt](https://github.com/modjolt/modjolt):** describe the feature you want in an open-source app, Claude Code builds it, and ModJolt tests it and keeps it working when the app updates. Not affiliated with or endorsed by the Kubernetes project or the CNCF.
 
-A community mod. Not reviewed by ModJolt. Not endorsed by kubernetes.
+`--field-selector status.phase` sees the phase, not readiness, so a pod that is Running but not Ready looks fine. This adds one flag to `kubectl get`:
 
-kubectl get pods --not-ready: list only pods that are not ready (pending, failed, unknown, or running with a container not ready); completed pods are left out. Works with table output and -o name/json/yaml. Without the flag nothing changes.
-
-Terminal transcript: the checks of not-ready-pods passing (mod content `4edda85638e6`, 2026-12-21):
-
-```text
-$ modjolt check not-ready-pods
-  ✓ not-ready  1.6s
-  ✓ all-pods  465ms
-  ✓ get-tests  2.8s
-✓ 3 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
-
---- not-ready: sh "$MODJOLT_CHECKS/not-ready.sh"
-NAME           STATUS
-web-starting   Running
-web-pending    Pending
-job-failed     Failed
-pod/web-starting
-pod/web-pending
-pod/job-failed
-
---- all-pods: sh "$MODJOLT_CHECKS/all-pods.sh"
-NAME           STATUS
-web-ready      Running
-web-starting   Running
-web-pending    Pending
-job-done       Succeeded
-job-failed     Failed
-
---- get-tests: sh "$MODJOLT_CHECKS/get-tests.sh"
-ok  	k8s.io/kubectl/pkg/cmd/get	(cached)
+```sh
+kubectl get pods -A --not-ready
+kubectl get pods --not-ready -o name    # for scripts
 ```
 
-## Use
+It lists only pods that are pending, failed or unknown, or running with a container that is not ready. Completed (Succeeded) pods are left out: they finished, they are not broken. It works with the normal table, `-o wide`, `-o name`, `-o json` and `-o yaml`, and with `-l`, `--field-selector` and `--sort-by`. Without the flag, kubectl behaves exactly as it ships. For kubectl **v1.38.0**.
 
-**1.** Once, in Claude Code:
+[148 people asked for this](https://github.com/kubernetes/kubernetes/issues/49387) (counted on 2026-12-21).
+
+## Get it
+
+In Claude Code:
 
 ```text
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-**2.** There is no link to paste. The request appears when the mod is published. Until then this copy is the mod.
+then paste:
 
-To run it yourself: approve it in your own terminal, then `modjolt use`.
+```text
+Give me kubernetes/kubernetes v1.38.0 with this exact mod: https://github.com/modjolt/mods/tree/20a39c11969a8c2c922133734b341d1a6d26bfd8/kubectl-not-ready-pods and nothing else.
+```
 
-Nothing from the mod runs until you approve it in your own terminal. ModJolt is tested with Node.js 20, 22 and 24.
+ModJolt fetches Kubernetes and only this folder, then asks for **your** approval in your own terminal before anything runs. The build and the tests run in the system sandbox with no network. Then `modjolt use --link` puts the new `kubectl` on your PATH. When Kubernetes releases a new version, `modjolt update` moves to it, carries the change and tests it again.
 
-## Share
+You need Go 1.27 and git. Only `kubectl` is built, from the vendored sources, in about a minute here. The change is [about 230 lines in 3 files, half of it tests](patch.diff), Apache-2.0 like Kubernetes. It is client-side: it works against any cluster, nothing changes on the server.
 
-Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ModJolt mod.
+## How it was proven
+
+| Test | Without the mod | With it |
+|---|---|---|
+| the built `kubectl`, against a local stand-in API server with five pods: `get pods --not-ready` lists the running-but-not-ready, pending and failed pods, not the ready or completed ones; `-o name` gives exactly those three | fails (`unknown flag: --not-ready`) | passes |
+| the same `kubectl` without the flag lists all five pods (table and `-o name`) | passes | passes |
+| kubectl's own tests of the `get` command, plus new unit tests for the table and `-o name` paths and for a non-pod resource | pass | pass |
+
+kubectl's own tests of `pkg/cmd/get` and `pkg/cmd/util`: they pass with and without the mod.
+
+**Limits:** pods only: `kubectl get svc --not-ready` says so and stops. Not with `--watch`. A pod being deleted (Terminating) counts by its phase and Ready condition, like any other. The filter runs in kubectl, so the server still sends every pod the other selectors match.
 
 ## Where it runs, and what was checked
 
