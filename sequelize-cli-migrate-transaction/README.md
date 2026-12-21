@@ -1,111 +1,52 @@
-<!-- modjolt:generated start -->
+<a href="https://github.com/modjolt/modjolt"><img src="../images/modjolt-mark.png" alt="ModJolt" width="140"></a>
 
-# sequelize/cli: Run each migration in a transaction with --transaction, so a failed…
+# sequelize-cli migrations that roll back when they fail
 
-**ModJolt**
+**Made with [ModJolt](https://github.com/modjolt/modjolt):** describe the feature you want in an open-source app, Claude Code builds it, and ModJolt tests it and keeps it working when the app updates. Not affiliated with or endorsed by the Sequelize project.
 
-A community mod. Not reviewed by ModJolt. Not endorsed by cli.
+When a migration fails halfway, sequelize-cli keeps whatever it already did: the first table is created, the second is not, and the migration is not recorded, so running it again fails too. This adds one option:
 
-Run each migration in a transaction with --transaction, so a failed migration rolls back completely (sequelize/cli#1364)
-
-Terminal transcript: the checks of migrate-transaction passing (mod content `b19a863fd0e0`, 2026-12-21):
-
-```text
-$ modjolt check migrate-transaction
-  ✓ rolls-back  350ms
-  ✓ undo-rolls-back  513ms
-  ✓ default-unchanged  312ms
-  ✓ good-migrations  658ms
-  ✓ migrate-tests  38s
-  ✓ lint  511ms
-✓ 6 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
-
---- rolls-back: sh "$MODJOLT_CHECKS/rolls-back.sh"
-Sequelize CLI [Node: 24.22.3, CLI: 6.6.3, ORM: 6.37.7]
-
-Loaded configuration file "config/config.json".
-Using environment "development".
-== 20260101000000-half-done: migrating =======
-
-ERROR: fails on purpose after two tables
-
-exit code: 1
-tables after the failed migration: [SequelizeMeta]
-ok: the failed migration was rolled back
-
---- undo-rolls-back: sh "$MODJOLT_CHECKS/undo-rolls-back.sh"
-Sequelize CLI [Node: 24.22.3, CLI: 6.6.3, ORM: 6.37.7]
-
-Loaded configuration file "config/config.json".
-Using environment "development".
-== 20260101000000-two-tables: reverting =======
-
-ERROR: undo fails on purpose after one drop
-
-exit code: 1; tables: [Delta Gamma SequelizeMeta]; recorded: [20260101000000-two-tables.js]
-ok: the failed undo was rolled back; Delta is still there
-
---- default-unchanged: sh "$MODJOLT_CHECKS/default-unchanged.sh"
-Sequelize CLI [Node: 24.22.3, CLI: 6.6.3, ORM: 6.37.7]
-
-Loaded configuration file "config/config.json".
-Using environment "development".
-== 20260101000000-half-done: migrating =======
-
-ERROR: fails on purpose after two tables
-
-exit code: 1; tables: [Alpha Beta SequelizeMeta]
-ok: as shipped, the first table stays (no transaction by default)
-
---- good-migrations: sh "$MODJOLT_CHECKS/good-migrations.sh"
-
-Sequelize CLI [Node: 24.22.3, CLI: 6.6.3, ORM: 6.37.7]
-
-Loaded configuration file "config/config.json".
-Using environment "development".
-== 20111117063700-createPerson: migrating =======
-== 20111117063700-createPerson: migrated (0.003s)
-
-== 20170526153000-createPost: migrating =======
-== 20170526153000-createPost: migrated (0.001s)
-
-ok: migrate and undo:all work with and without --transaction
-
---- migrate-tests: node_modules/.bin/mocha 'test/db/migrate.test.js' 'test/db/migrate/**/*.test.js'
-  [SQLITE] lib/sequelize db:migrate:undo:all --to 20130909175939-createTestTableForTrigger.js
-    ✔ creates a SequelizeMeta table (287ms)
-    ✔ stops execution if no migrations have been done yet (283ms)
-    ✔ is properly undoing migration with --to option and all migrations after (424ms)
-
-  [SQLITE] lib/sequelize db:migrate:undo:all
-    ✔ creates a SequelizeMeta table (267ms)
-    ✔ stops execution if no migrations have been done yet (254ms)
-    ✔ is correctly undoing all migrations if they have been done already (425ms)
-
-
-  133 passing (38s)
-
---- lint: node_modules/.bin/eslint src test/db/migrate/transaction.test.js test/support/assets/migrations/20260101000000-failHalfway.js
-(no output: the command exited 0)
+```sh
+npx sequelize-cli db:migrate --transaction
 ```
 
-## Use
+With it, each migration runs in its own transaction. If it throws, everything it did is rolled back and it is not recorded, so you fix it and run it again. The queries inside your migrations join the transaction on their own: you don't pass `{ transaction }` to each `queryInterface` call. It works the same for `db:migrate:undo` and `db:migrate:undo:all`. To make it the default, put `"transaction": true` in your `.sequelizerc`. Without it, migrations run as they ship. For sequelize-cli **6.6.5** with Sequelize 6.
 
-**1.** Once, in Claude Code:
+[137 people asked for this](https://github.com/sequelize/cli/issues/1364) (counted on 2026-12-21, open since 2018).
+
+## Get it
+
+In Claude Code:
 
 ```text
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-**2.** There is no link to paste. The request appears when the mod is published. Until then this copy is the mod.
+then paste:
 
-To run it yourself: approve it in your own terminal, then `modjolt use`.
+```text
+Give me sequelize/cli v6.6.5 with this exact mod: https://github.com/modjolt/mods/tree/fa386618658ae70d7b0d077a35567b9eb0c59f02/sequelize-cli-migrate-transaction and nothing else.
+```
 
-Nothing from the mod runs until you approve it in your own terminal. ModJolt is tested with Node.js 20, 22 and 24.
+ModJolt fetches sequelize-cli and only this folder, then asks for **your** approval in your own terminal before anything runs. The tests run in the system sandbox with no network. You get a built `lib/sequelize`; run it from your project folder, in place of `npx sequelize-cli`. When sequelize-cli releases a new version, `modjolt update` moves to it, carries the change and tests it again.
 
-## Share
+You need Node.js and git. The change is [about 55 lines in 5 files, plus 2 test files](patch.diff), under sequelize-cli's MIT licence ([UPSTREAM-LICENSE](UPSTREAM-LICENSE)).
 
-Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ModJolt mod.
+## How it was proven
+
+Each test runs the real CLI on a new SQLite project.
+
+| Test | Without the mod | With it |
+|---|---|---|
+| a migration creates two tables and then throws: with `--transaction`, the command fails and neither table is left | fails (`--transaction` is an unknown option) | passes |
+| an undo drops one of two tables and then throws: with `--transaction`, the table is back and the migration is still recorded | fails | passes |
+| two working migrations, then `db:migrate:undo:all`, with `--transaction` and without | fails (unknown option) | passes |
+| without `--transaction`, the failed migration still leaves its first table, as sequelize-cli ships | passes | passes |
+| sequelize-cli's own migration tests, with 2 new ones for the option | pass | pass |
+
+The full test suite: no new failures (326 passing without the mod, 328 with it). One test, `model:create` with braces in `--attributes`, fails in ModJolt's sandbox with and without the mod.
+
+**Limits:** only databases that can roll back schema changes get the full benefit. PostgreSQL and SQLite can. MySQL and MariaDB commit `CREATE`, `ALTER` and `DROP` on their own, so there only the data changes roll back. PostgreSQL's `CREATE INDEX CONCURRENTLY` can't run in a transaction: leave the option off for a migration that uses it. If a migration opens its own `sequelize.transaction()`, that one stays separate. Seeds are not covered. Checked on SQLite only.
 
 ## Where it runs, and what was checked
 
