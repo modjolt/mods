@@ -1,0 +1,17 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/transcript.txt",
+      "alt": "Terminal transcript: the checks of publish-dirty-tree passing",
+      "kind": "transcript",
+      "approved": true,
+      "size": 2913,
+      "sha256": "7e801f26506f5ad6f751ba991f7df63184e6113ac05d7628c28c193cdfaf2571",
+      "record": {
+        "content": "aeb236e6df03998288d4030c3dbb9fbcf988881c5e7e3d62d7cf3328c632cb1e",
+        "date": "2026-12-21"
+      }
+    }
+  ]
+}

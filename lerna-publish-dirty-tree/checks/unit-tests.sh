@@ -1,0 +1,1 @@
+export NX_DAEMON=false NX_NO_CLOUD=true NX_ISOLATE_PLUGINS=false NX_CACHE_DIRECTORY="$PWD/.apex/cache/nx" NX_WORKSPACE_DATA_DIRECTORY="$PWD/.apex/cache/nx-data" TMPDIR="$HOME/tmp"; mkdir -p "$TMPDIR"; npx vitest run --no-file-parallelism --root libs/commands/publish src/lib/publish-from-package.spec.ts src/lib/publish-from-git.spec.ts

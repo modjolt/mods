@@ -1,0 +1,148 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.7",
+  "id": "publish-dirty-tree",
+  "title": "lerna publish --no-verify-working-tree publishes with uncommitted changes…",
+  "author": "ModJolt",
+  "app": "lerna/lerna",
+  "upstream": "https://github.com/lerna/lerna",
+  "base": {
+    "ref": "v10.1.3",
+    "sha": "682e7b7ca862c692d7af86a2a0b594329a9eb5bc"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "publishes-dirty",
+      "run": "sh \"$MODJOLT_CHECKS/publishes-dirty.sh\""
+    },
+    {
+      "name": "config-key",
+      "run": "sh \"$MODJOLT_CHECKS/config-key.sh\""
+    },
+    {
+      "name": "default-refuses",
+      "run": "sh \"$MODJOLT_CHECKS/default-refuses.sh\""
+    },
+    {
+      "name": "clean-publishes",
+      "run": "sh \"$MODJOLT_CHECKS/clean-publishes.sh\""
+    },
+    {
+      "name": "unit-tests",
+      "run": "sh \"$MODJOLT_CHECKS/unit-tests.sh\""
+    }
+  ],
+  "files": [
+    "libs/commands/publish/README.md",
+    "libs/commands/publish/src/command.ts",
+    "libs/commands/publish/src/index.ts",
+    "libs/commands/publish/src/lib/publish-from-package.spec.ts"
+  ],
+  "checkChanges": [
+    {
+      "at": "2026-12-21T10:16:33.302Z",
+      "reason": "unit-tests: run test files one at a time (nx fixture reads collide in parallel)",
+      "files": [
+        "checks/unit-tests.sh changed"
+      ]
+    },
+    {
+      "at": "2026-12-21T10:31:32.425Z",
+      "reason": "lib.sh: dirty .npmrc with a harmless setting, no token-shaped line",
+      "files": [
+        "checks/lib.sh changed"
+      ]
+    }
+  ],
+  "guards": [
+    "default-refuses",
+    "clean-publishes",
+    "unit-tests"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "publishes-dirty",
+      "config-key"
+    ],
+    "guards": [
+      "default-refuses",
+      "clean-publishes",
+      "unit-tests"
+    ],
+    "on": {
+      "version": "v10.1.3",
+      "commit": "682e7b7ca862c692d7af86a2a0b594329a9eb5bc",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "node": "24.22.3",
+      "date": "2026-12-21"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "v10.1.3",
+      "commit": "682e7b7ca862c692d7af86a2a0b594329a9eb5bc",
+      "content": "aeb236e6df03998288d4030c3dbb9fbcf988881c5e7e3d62d7cf3328c632cb1e",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "publishes-dirty",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "config-key",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "default-refuses",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "clean-publishes",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "unit-tests",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-21",
+      "exact": true
+    },
+    "appTests": "run by the author with this mod (`modjolt test`): no new failures among the tests that ran. This is a partial answer: the app's own tests already fail on the untouched version here (2 failing line(s), exit 1), so some of them may have stopped early o"
+  },
+  "setup": {
+    "install": "npm ci",
+    "test": "export NX_DAEMON=false NX_NO_CLOUD=true NX_ISOLATE_PLUGINS=false NX_CACHE_DIRECTORY=\"$PWD/.apex/cache/nx\" NX_WORKSPACE_DATA_DIRECTORY=\"$PWD/.apex/cache/nx-data\" TMPDIR=\"$HOME/tmp\"; mkdir -p \"$TMPDIR\"; npx vitest run --no-file-parallelism --root libs/commands/publish && npx vitest run --no-file-parallelism --root libs/commands/version",
+    "hints": [
+      "package.json has a build script (tools/scripts/build.sh). If the app must be built before it runs: modjolt config build \"npm run build\""
+    ],
+    "build": "export NX_DAEMON=false NX_NO_CLOUD=true NX_ISOLATE_PLUGINS=false NX_PLUGIN_NO_TIMEOUTS=true NX_CACHE_DIRECTORY=\"$PWD/.apex/cache/nx\" NX_WORKSPACE_DATA_DIRECTORY=\"$PWD/.apex/cache/nx-data\" && npx nx run lerna:compile --skip-nx-cache",
+    "run": "node packages/lerna/dist/cli.js"
+  },
+  "hash": "aeb236e6df03998288d4030c3dbb9fbcf988881c5e7e3d62d7cf3328c632cb1e",
+  "listing": {
+    "description": "lerna publish --no-verify-working-tree publishes with uncommitted changes…, for lerna/lerna v10.1.3. Community mod by ModJolt. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "lerna-mod",
+      "lerna",
+      "javascript"
+    ]
+  }
+}
