@@ -1,0 +1,76 @@
+$ modjolt check migrate-transaction
+  ✓ rolls-back  350ms
+  ✓ undo-rolls-back  513ms
+  ✓ default-unchanged  312ms
+  ✓ good-migrations  658ms
+  ✓ migrate-tests  38s
+  ✓ lint  511ms
+✓ 6 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
+
+--- rolls-back: sh "$MODJOLT_CHECKS/rolls-back.sh"
+Sequelize CLI [Node: 24.22.3, CLI: 6.6.3, ORM: 6.37.7]
+
+Loaded configuration file "config/config.json".
+Using environment "development".
+== 20260101000000-half-done: migrating =======
+
+ERROR: fails on purpose after two tables
+
+exit code: 1
+tables after the failed migration: [SequelizeMeta]
+ok: the failed migration was rolled back
+
+--- undo-rolls-back: sh "$MODJOLT_CHECKS/undo-rolls-back.sh"
+Sequelize CLI [Node: 24.22.3, CLI: 6.6.3, ORM: 6.37.7]
+
+Loaded configuration file "config/config.json".
+Using environment "development".
+== 20260101000000-two-tables: reverting =======
+
+ERROR: undo fails on purpose after one drop
+
+exit code: 1; tables: [Delta Gamma SequelizeMeta]; recorded: [20260101000000-two-tables.js]
+ok: the failed undo was rolled back; Delta is still there
+
+--- default-unchanged: sh "$MODJOLT_CHECKS/default-unchanged.sh"
+Sequelize CLI [Node: 24.22.3, CLI: 6.6.3, ORM: 6.37.7]
+
+Loaded configuration file "config/config.json".
+Using environment "development".
+== 20260101000000-half-done: migrating =======
+
+ERROR: fails on purpose after two tables
+
+exit code: 1; tables: [Alpha Beta SequelizeMeta]
+ok: as shipped, the first table stays (no transaction by default)
+
+--- good-migrations: sh "$MODJOLT_CHECKS/good-migrations.sh"
+
+Sequelize CLI [Node: 24.22.3, CLI: 6.6.3, ORM: 6.37.7]
+
+Loaded configuration file "config/config.json".
+Using environment "development".
+== 20111117063700-createPerson: migrating =======
+== 20111117063700-createPerson: migrated (0.003s)
+
+== 20170526153000-createPost: migrating =======
+== 20170526153000-createPost: migrated (0.001s)
+
+ok: migrate and undo:all work with and without --transaction
+
+--- migrate-tests: node_modules/.bin/mocha 'test/db/migrate.test.js' 'test/db/migrate/**/*.test.js'
+  [SQLITE] lib/sequelize db:migrate:undo:all --to 20130909175939-createTestTableForTrigger.js
+    ✔ creates a SequelizeMeta table (287ms)
+    ✔ stops execution if no migrations have been done yet (283ms)
+    ✔ is properly undoing migration with --to option and all migrations after (424ms)
+
+  [SQLITE] lib/sequelize db:migrate:undo:all
+    ✔ creates a SequelizeMeta table (267ms)
+    ✔ stops execution if no migrations have been done yet (254ms)
+    ✔ is correctly undoing all migrations if they have been done already (425ms)
+
+
+  133 passing (38s)
+
+--- lint: node_modules/.bin/eslint src test/db/migrate/transaction.test.js test/support/assets/migrations/20260101000000-failHalfway.js
+(no output: the command exited 0)

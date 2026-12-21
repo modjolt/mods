@@ -1,0 +1,216 @@
+diff --git a/src/commands/migrate.js b/src/commands/migrate.js
+index 3a3eb322752d47739cc5571309b69df6ae108cb4..bedde1993f5495c7e40473c0371b9cbd01945c8c 100644
+--- a/src/commands/migrate.js
++++ b/src/commands/migrate.js
+@@ -1,5 +1,5 @@
+ import process from 'process';
+-import { _baseOptions } from '../core/yargs';
++import { _baseOptions, _transactionOption } from '../core/yargs';
+ import {
+   getMigrator,
+   ensureCurrentMetaSchema,
+@@ -10,7 +10,7 @@ import helpers from '../helpers';
+ import _ from 'lodash';
+ 
+ exports.builder = (yargs) =>
+-  _baseOptions(yargs)
++  _transactionOption(_baseOptions(yargs))
+     .option('to', {
+       describe: 'Migration name to run migrations until',
+       type: 'string',
+diff --git a/src/commands/migrate_undo.js b/src/commands/migrate_undo.js
+index 337d2427d3b1789af9a951affa9fa5246214796e..4d3abe048e79339855961d2fcbb0b923cf012ef2 100644
+--- a/src/commands/migrate_undo.js
++++ b/src/commands/migrate_undo.js
+@@ -1,11 +1,11 @@
+ import process from 'process';
+-import { _baseOptions } from '../core/yargs';
++import { _baseOptions, _transactionOption } from '../core/yargs';
+ import { getMigrator, ensureCurrentMetaSchema } from '../core/migrator';
+ 
+ import helpers from '../helpers';
+ 
+ exports.builder = (yargs) =>
+-  _baseOptions(yargs).option('name', {
++  _transactionOption(_baseOptions(yargs)).option('name', {
+     describe: 'Name of the migration to undo',
+     type: 'string',
+   }).argv;
+diff --git a/src/commands/migrate_undo_all.js b/src/commands/migrate_undo_all.js
+index 52b9cba3df9a054af58c114ea31759aa5385712e..f75c653ec45acb9e8321c07d0a3af9d42cb2f5d6 100644
+--- a/src/commands/migrate_undo_all.js
++++ b/src/commands/migrate_undo_all.js
+@@ -1,11 +1,11 @@
+ import process from 'process';
+-import { _baseOptions } from '../core/yargs';
++import { _baseOptions, _transactionOption } from '../core/yargs';
+ import { getMigrator, ensureCurrentMetaSchema } from '../core/migrator';
+ 
+ import helpers from '../helpers';
+ 
+ exports.builder = (yargs) =>
+-  _baseOptions(yargs).option('to', {
++  _transactionOption(_baseOptions(yargs)).option('to', {
+     describe: 'Revert to the provided migration',
+     default: 0,
+     type: 'string',
+diff --git a/src/core/migrator.js b/src/core/migrator.js
+index 731348f0ae43ffc50d8967ddd2d628827798fba2..9565d415b5b071315d56542376d9515dced303c1 100644
+--- a/src/core/migrator.js
++++ b/src/core/migrator.js
+@@ -1,6 +1,7 @@
+ import Umzug from 'umzug';
+ import _ from 'lodash';
+ import process from 'process';
++import { AsyncLocalStorage } from 'async_hooks';
+ 
+ import helpers from '../helpers/index';
+ 
+@@ -30,6 +31,44 @@ function getSequelizeInstance() {
+   }
+ }
+ 
++// Lets the queries a migration makes join its transaction without passing
++// { transaction } to each call. Sequelize looks the current transaction up in
++// this context. A project that already set up its own context keeps it.
++function useTransactionContext() {
++  if (Sequelize._cls || typeof Sequelize.useCLS !== 'function') {
++    return;
++  }
++  const storage = new AsyncLocalStorage();
++  Sequelize.useCLS({
++    run(fn) {
++      const context = new Map();
++      return storage.run(context, () => fn(context));
++    },
++    bind(fn) {
++      return fn;
++    },
++    get(key) {
++      const context = storage.getStore();
++      return context ? context.get(key) : undefined;
++    },
++    set(key, value) {
++      const context = storage.getStore();
++      if (context) {
++        context.set(key, value);
++      }
++      return value;
++    },
++  });
++}
++
++function inTransaction(sequelize) {
++  useTransactionContext();
++  return (fun) =>
++    function (...params) {
++      return sequelize.transaction(() => fun.apply(this, params));
++    };
++}
++
+ export async function getMigrator(type, args) {
+   if (!(helpers.config.configFileExists() || args.url)) {
+     helpers.view.error(
+@@ -47,6 +86,7 @@ export async function getMigrator(type, args) {
+       params: [sequelize.getQueryInterface(), Sequelize],
+       path: helpers.path.getPath(type),
+       pattern: /^(?!.*\.d\.ts$).*\.(cjs|js|cts|ts)$/,
++      ...(args && args.transaction ? { wrap: inTransaction(sequelize) } : {}),
+     },
+   });
+ 
+diff --git a/src/core/yargs.js b/src/core/yargs.js
+index 7a2a2d73efaa964938dcb54b3b7b6059c607297f..b892e7eed7aae7ddb8dbd0d22aeb53e3d7e151a9 100644
+--- a/src/core/yargs.js
++++ b/src/core/yargs.js
+@@ -62,6 +62,15 @@ export function _baseOptions(yargs) {
+     });
+ }
+ 
++export function _transactionOption(yargs) {
++  return yargs.option('transaction', {
++    describe:
++      'Run each migration in a transaction, so a migration that fails is rolled back completely. Needs a database that can roll back schema changes, such as PostgreSQL or SQLite; MySQL and MariaDB commit them anyway',
++    default: false,
++    type: 'boolean',
++  });
++}
++
+ export function _underscoreOption(yargs) {
+   return yargs.option('underscored', {
+     describe: "Use snake case for the timestamp's attribute names",
+diff --git a/test/db/migrate/transaction.test.js b/test/db/migrate/transaction.test.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..98c1a4e18b53441c95e0adeb168928b5c1bdb335
+--- /dev/null
++++ b/test/db/migrate/transaction.test.js
+@@ -0,0 +1,50 @@
++const expect = require('expect.js');
++const Support = require(__dirname + '/../../support');
++const helpers = require(__dirname + '/../../support/helpers');
++const gulp = require('gulp');
++
++describe(Support.getTestDialectTeaser('db:migrate --transaction'), () => {
++  const prepare = function (flag, callback) {
++    gulp
++      .src(Support.resolveSupportPath('tmp'))
++      .pipe(helpers.clearDirectory())
++      .pipe(helpers.runCli('init'))
++      .pipe(helpers.copyMigration('failHalfway.js'))
++      .pipe(
++        helpers.overwriteFile(
++          JSON.stringify(helpers.getTestConfig()),
++          'config/config.json'
++        )
++      )
++      .pipe(helpers.runCli(flag, { exitCode: 1, pipeStderr: true }))
++      .pipe(helpers.teardown(callback));
++  };
++
++  // MySQL and MariaDB commit schema changes on their own, so only these roll back.
++  if (['sqlite', 'postgres'].indexOf(Support.getTestDialect()) === -1) {
++    return;
++  }
++
++  it('rolls back a migration that fails halfway', function (done) {
++    const self = this;
++
++    prepare('db:migrate --transaction', (err, output) => {
++      expect(String(output)).to.contain('failHalfway fails on purpose');
++      helpers.readTables(self.sequelize, (tables) => {
++        expect(tables).to.eql(['SequelizeMeta']);
++        done();
++      });
++    });
++  });
++
++  it('keeps the first table without --transaction, as before', function (done) {
++    const self = this;
++
++    prepare('db:migrate', () => {
++      helpers.readTables(self.sequelize, (tables) => {
++        expect(tables).to.contain('Alpha');
++        done();
++      });
++    });
++  });
++});
+diff --git a/test/support/assets/migrations/20260101000000-failHalfway.js b/test/support/assets/migrations/20260101000000-failHalfway.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..a49f26f1eb264505db3529af5ebcb94dda3fc437
+--- /dev/null
++++ b/test/support/assets/migrations/20260101000000-failHalfway.js
+@@ -0,0 +1,13 @@
++'use strict';
++
++module.exports = {
++  up: async function (migration, DataTypes) {
++    await migration.createTable('Alpha', { title: DataTypes.STRING });
++    await migration.createTable('Beta', { title: DataTypes.STRING });
++    throw new Error('failHalfway fails on purpose');
++  },
++
++  down: function () {
++    return Promise.resolve();
++  },
++};

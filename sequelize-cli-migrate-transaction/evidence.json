@@ -1,0 +1,17 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/transcript.txt",
+      "alt": "Terminal transcript: the checks of migrate-transaction passing",
+      "kind": "transcript",
+      "approved": true,
+      "size": 2786,
+      "sha256": "1811871c2ac4efab8f1b360796207db7784fd7c46de3179a093fc12185edc338",
+      "record": {
+        "content": "b19a863fd0e028a9124aa9ea07460699b1e37ffbbd283dfb90ee3a70c07e1864",
+        "date": "2026-12-21"
+      }
+    }
+  ]
+}

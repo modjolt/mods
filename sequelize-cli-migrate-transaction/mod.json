@@ -1,0 +1,145 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.7",
+  "id": "migrate-transaction",
+  "title": "Run each migration in a transaction with --transaction, so a failed…",
+  "author": "ModJolt",
+  "app": "sequelize/cli",
+  "upstream": "https://github.com/sequelize/cli",
+  "base": {
+    "ref": "v6.6.5",
+    "sha": "4d8fb6e030745beef5b9aad89129715cc8fd3758"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "rolls-back",
+      "run": "sh \"$MODJOLT_CHECKS/rolls-back.sh\""
+    },
+    {
+      "name": "undo-rolls-back",
+      "run": "sh \"$MODJOLT_CHECKS/undo-rolls-back.sh\""
+    },
+    {
+      "name": "default-unchanged",
+      "run": "sh \"$MODJOLT_CHECKS/default-unchanged.sh\""
+    },
+    {
+      "name": "good-migrations",
+      "run": "sh \"$MODJOLT_CHECKS/good-migrations.sh\""
+    },
+    {
+      "name": "migrate-tests",
+      "run": "node_modules/.bin/mocha 'test/db/migrate.test.js' 'test/db/migrate/**/*.test.js'"
+    },
+    {
+      "name": "lint",
+      "run": "node_modules/.bin/eslint src test/db/migrate/transaction.test.js test/support/assets/migrations/20260101000000-failHalfway.js"
+    }
+  ],
+  "files": [
+    "src/commands/migrate.js",
+    "src/commands/migrate_undo.js",
+    "src/commands/migrate_undo_all.js",
+    "src/core/migrator.js",
+    "src/core/yargs.js",
+    "test/db/migrate/transaction.test.js",
+    "test/support/assets/migrations/20260101000000-failHalfway.js"
+  ],
+  "guards": [
+    "default-unchanged",
+    "migrate-tests"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "rolls-back",
+      "undo-rolls-back",
+      "good-migrations",
+      "lint"
+    ],
+    "guards": [
+      "default-unchanged",
+      "migrate-tests"
+    ],
+    "on": {
+      "version": "v6.6.5",
+      "commit": "4d8fb6e030745beef5b9aad89129715cc8fd3758",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "node": "24.22.3",
+      "date": "2026-12-21"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "v6.6.5",
+      "commit": "4d8fb6e030745beef5b9aad89129715cc8fd3758",
+      "content": "b19a863fd0e028a9124aa9ea07460699b1e37ffbbd283dfb90ee3a70c07e1864",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "rolls-back",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "undo-rolls-back",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "default-unchanged",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "good-migrations",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "migrate-tests",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "lint",
+          "role": "proof",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-21",
+      "exact": true
+    },
+    "appTests": "run by the author with this mod (`modjolt test`): no new failures among the tests that ran. This is a partial answer: the app's own tests already fail on the untouched version here (2 failing line(s), exit 1), so some of them may have stopped early o"
+  },
+  "setup": {
+    "install": "npm ci",
+    "test": "npm run build && npm run test-raw",
+    "hints": [
+      "package.json has a build script (npm run build-clean && babel src -d lib && npm run build-bin). If the app must be built before it runs: modjolt config build \"npm run build\"",
+      "the test script chains several suites with &&; a failure in the first hides the rest. Consider: modjolt config test \"<suite one>; <suite two>\""
+    ],
+    "run": "node {copy}/lib/sequelize",
+    "build": "npm run build"
+  },
+  "hash": "b19a863fd0e028a9124aa9ea07460699b1e37ffbbd283dfb90ee3a70c07e1864",
+  "listing": {
+    "description": "Run each migration in a transaction with --transaction, so a failed…, for sequelize/cli v6.6.5. Community mod by ModJolt. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "cli-mod",
+      "cli",
+      "javascript"
+    ]
+  }
+}
