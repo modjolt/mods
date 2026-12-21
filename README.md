@@ -23,6 +23,7 @@ ModJolt fetches the app, downloads only that mod's folder, and asks for your app
 <!-- MODS:BEGIN -->
 | Mod | App | The request |
 |---|---|---|
+| [lerna-publish-dirty-tree](lerna-publish-dirty-tree): `lerna publish --no-verify-working-tree`, publish when CI changed `.npmrc` | lerna v10.1.3 | [lerna#2329](https://github.com/lerna/lerna/issues/2329), 69 votes, open since 2019 |
 | [asdf-best-matching-version](asdf-best-matching-version): `use_best_matching_version = yes`, `python 3.12` runs your newest installed 3.12.x | asdf v0.20.2 | [asdf#352](https://github.com/asdf-vm/asdf/issues/352), 98 votes, open since 2018 |
 | [sequelize-cli-migrate-transaction](sequelize-cli-migrate-transaction): `db:migrate --transaction`, a failed migration rolls back completely | sequelize-cli 6.6.5 | [cli#1364](https://github.com/sequelize/cli/issues/1364), 137 votes, open since 2018 |
 | [supervisor-ordered-startup](supervisor-ordered-startup): `ordered_startup = true`, each priority starts after the one before is RUNNING | supervisor 4.3.0 | [supervisor#122](https://github.com/Supervisor/supervisor/issues/122), 236 votes, open since 2012 |

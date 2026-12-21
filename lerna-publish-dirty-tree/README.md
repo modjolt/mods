@@ -1,106 +1,58 @@
-<!-- modjolt:generated start -->
+<a href="https://github.com/modjolt/modjolt"><img src="../images/modjolt-mark.png" alt="ModJolt" width="140"></a>
 
-# lerna/lerna: lerna publish --no-verify-working-tree publishes with uncommitted changes…
+# lerna publish with uncommitted changes
 
-**ModJolt**
+**Made with [ModJolt](https://github.com/modjolt/modjolt):** describe the feature you want in an open-source app, Claude Code builds it, and ModJolt tests it and keeps it working when the app updates. Not affiliated with or endorsed by the Lerna project.
 
-A community mod. Not reviewed by ModJolt. Not endorsed by lerna.
+`lerna publish` stops with `EUNCOMMIT Working tree has uncommitted changes` when a CI step has changed a tracked file, most often an `.npmrc` that `npm login` or the CI's registry auth writes to. The usual workarounds are a throwaway commit or `git update-index --skip-worktree`, which breaks other CI steps. This adds one option:
 
-lerna publish --no-verify-working-tree publishes with uncommitted changes (lerna/lerna#2329)
-
-Terminal transcript: the checks of publish-dirty-tree passing (mod content `aeb236e6df03`, 2026-12-21):
-
-```text
-$ modjolt check publish-dirty-tree
-  ✓ publishes-dirty  1.1s
-  ✓ config-key  1.2s
-  ✓ default-refuses  1.1s
-  ✓ clean-publishes  1.2s
-  ✓ unit-tests  4.2s
-✓ 5 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
-
---- publishes-dirty: sh "$MODJOLT_CHECKS/publishes-dirty.sh"
-lerna notice package size:  223 B                                   
-lerna notice unpacked size: 155 B                                   
-lerna notice shasum:        d899a7fc5105bcf902a311a8964da2bf8d6bfd88
-lerna notice integrity:     sha512-v1Rgj3CzYVd/c[...]2/CmXGcn1aY0A==
-lerna notice total files:   1                                       
-lerna notice 
-Successfully published:
- - @mjcheck/a@1.0.0
- - @mjcheck/b@1.0.0
-lerna success published 2 packages
-exit 0; published: [@mjcheck/a @mjcheck/b ]
-ok: published with a dirty working tree
-
---- config-key: sh "$MODJOLT_CHECKS/config-key.sh"
-lerna notice package size:  221 B                                   
-lerna notice unpacked size: 155 B                                   
-lerna notice shasum:        39c16c7817ff4f8f57e20398df09f6f1cc16f14d
-lerna notice integrity:     sha512-z98F079vGmFqw[...]5OdnH1qjmSmYQ==
-lerna notice total files:   1                                       
-lerna notice 
-Successfully published:
- - @mjcheck/a@1.0.0
- - @mjcheck/b@1.0.0
-lerna success published 2 packages
-exit 0; published: [@mjcheck/a @mjcheck/b ]
-ok: lerna.json verifyWorkingTree false works
-
---- default-refuses: sh "$MODJOLT_CHECKS/default-refuses.sh"
-lerna notice cli v10.1.3
-lerna ERR! EUNCOMMIT Working tree has uncommitted changes, please commit or remove the following changes before continuing:
-lerna ERR! EUNCOMMIT  M .npmrc
-lerna ERR! EUNCOMMIT ?? node_modules/
-exit 1; published: []
-ok: refused, as lerna ships
-
---- clean-publishes: sh "$MODJOLT_CHECKS/clean-publishes.sh"
-lerna notice package size:  219 B                                   
-lerna notice unpacked size: 155 B                                   
-lerna notice shasum:        3b183ab55c79521cd005f0820394b96d5d749387
-lerna notice integrity:     sha512-CX8CFQqYtqFYd[...]XhM7At0VhVwpQ==
-lerna notice total files:   1                                       
-lerna notice 
-Successfully published:
- - @mjcheck/a@1.0.0
- - @mjcheck/b@1.0.0
-lerna success published 2 packages
-exit 0; published: [@mjcheck/a @mjcheck/b ]
-ok: clean tree publishes
-
---- unit-tests: sh "$MODJOLT_CHECKS/unit-tests.sh"
-  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
-Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
-
- RUN  v5.0.5 <app>/libs/commands/publish
-
- ✓ src/lib/publish-from-git.spec.ts (8 tests) 1372ms
- ✓ src/lib/publish-from-package.spec.ts (9 tests) 1403ms
-
- Test Files  2 passed (2)
-      Tests  17 passed (17)
-   Start at  12:32:29
-   Duration  3.80s (tests 75%, import 22%, transform 2%)
+```sh
+lerna publish from-package --no-verify-working-tree
 ```
 
-## Use
+or in `lerna.json`:
 
-**1.** Once, in Claude Code:
+```json
+{ "command": { "publish": { "verifyWorkingTree": false } } }
+```
+
+With it, `lerna publish` (from-git, from-package and canary) skips the uncommitted-changes check and logs a warning that it did. Without it, lerna refuses as it ships. For lerna **v10.1.3**.
+
+[69 people asked for this](https://github.com/lerna/lerna/issues/2329) (counted on 2026-12-21, open since 2019).
+
+## Get it
+
+In Claude Code:
 
 ```text
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-**2.** There is no link to paste. The request appears when the mod is published. Until then this copy is the mod.
+then paste:
 
-To run it yourself: approve it in your own terminal, then `modjolt use`.
+```text
+Give me lerna/lerna v10.1.3 with this exact mod: https://github.com/modjolt/mods/tree/2a8ef08c94531e743a3c2ede2695f8c8912ea1ba/lerna-publish-dirty-tree and nothing else. It needs the build step: set it with modjolt config build 'export NX_DAEMON=false NX_NO_CLOUD=true NX_ISOLATE_PLUGINS=false NX_CACHE_DIRECTORY="$PWD/.apex/cache/nx" NX_WORKSPACE_DATA_DIRECTORY="$PWD/.apex/cache/nx-data" && npx nx run lerna:compile --skip-nx-cache' before the import.
+```
 
-Nothing from the mod runs until you approve it in your own terminal. ModJolt is tested with Node.js 20, 22 and 24.
+ModJolt fetches lerna and only this folder, then asks for **your** approval in your own terminal before anything runs. The tests run in the system sandbox with no network. You get a built CLI at `packages/lerna/dist/cli.js` in that copy; in your monorepo, run `node <that copy>/packages/lerna/dist/cli.js publish from-package --no-verify-working-tree` where you ran `npx lerna publish`. When lerna releases a new version, `modjolt update` moves to it, carries the change and tests it again.
 
-## Share
+You need Node and git. The change is [about 40 lines of TypeScript in 2 files, plus a test and the README entry](patch.diff), under lerna's MIT licence ([UPSTREAM-LICENSE](UPSTREAM-LICENSE)).
 
-Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ModJolt mod.
+## How it was proven
+
+Each check builds a two-package lerna repo in a temporary folder, commits it, then changes the committed `.npmrc` the way a CI step does. It runs the built `lerna publish from-package` against a stand-in npm registry on localhost that records what is published.
+
+| Test | Without the mod | With it |
+|---|---|---|
+| `--no-verify-working-tree` with a changed `.npmrc` publishes both packages | fails ("Unknown arguments: verify-working-tree") | passes |
+| `"verifyWorkingTree": false` in `lerna.json` does the same | fails ("EUNCOMMIT Working tree has uncommitted changes") | passes |
+| without the option, a changed `.npmrc` still stops the publish and nothing is published | passes | passes |
+| a clean working tree publishes as before | passes | passes |
+| lerna's own from-package and from-git publish tests, with a new one for the option | pass | pass |
+
+lerna's own test suites for `publish` and `version`: publish passes in full (150 tests without the mod, 151 with it). version has the same one failure (`does not overwrite relative specifier in git commit`) with and without the mod.
+
+**Limits:** it skips the check, it does not decide which changes are safe: any uncommitted change is published as it is on disk. `lerna version` is unchanged.
 
 ## Where it runs, and what was checked
 
