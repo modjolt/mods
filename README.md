@@ -23,6 +23,7 @@ ModJolt fetches the app, downloads only that mod's folder, and asks for your app
 <!-- MODS:BEGIN -->
 | Mod | App | The request |
 |---|---|---|
+| [supervisor-ordered-startup](supervisor-ordered-startup): `ordered_startup = true`, each priority starts after the one before is RUNNING | supervisor 4.3.0 | [supervisor#122](https://github.com/Supervisor/supervisor/issues/122), 236 votes, open since 2012 |
 | [kubectl-not-ready-pods](kubectl-not-ready-pods): `kubectl get pods --not-ready`, only the pods that need a look | kubectl v1.38.0 | [kubernetes#49387](https://github.com/kubernetes/kubernetes/issues/49387), 148 votes, open since 2017 |
 | [codex-file-search-ignored](codex-file-search-ignored): `[tui] file_search_respect_gitignore = false`, `@` search finds git-ignored files | Codex CLI 0.179.0 | [codex#2952](https://github.com/openai/codex/issues/2952), 153 votes |
 | [codex-question-no-timeout](codex-question-no-timeout): `[tui] disable_question_auto_resolve = true`, questions wait for your answer | Codex CLI 0.179.0 | [codex#28969](https://github.com/openai/codex/issues/28969), 229 votes |

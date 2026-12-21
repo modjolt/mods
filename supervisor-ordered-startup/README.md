@@ -1,65 +1,49 @@
-<!-- modjolt:generated start -->
+<a href="https://github.com/modjolt/modjolt"><img src="../images/modjolt-mark.png" alt="ModJolt" width="140"></a>
 
-# Supervisor/supervisor: [supervisord] ordered_startup = true: at startup, a program starts only…
+# supervisord that starts programs in priority order
 
-**ModJolt**
+**Made with [ModJolt](https://github.com/modjolt/modjolt):** describe the feature you want in an open-source app, Claude Code builds it, and ModJolt tests it and keeps it working when the app updates. Not affiliated with or endorsed by the Supervisor project.
 
-A community mod. Not reviewed by ModJolt. Not endorsed by supervisor.
+`priority` sorts the start order, but supervisord doesn't wait: every program is spawned in the same moment, so a worker can start before the database it needs. This adds one setting:
 
-[supervisord] ordered_startup = true: at startup, a program starts only after every autostart program with a lower priority is RUNNING (or has given up). Same priority starts together. Restarts and supervisorctl start are unchanged; default off.
-
-Terminal transcript: the checks of ordered-startup passing (mod content `da3122d52f65`, 2026-12-21):
-
-```text
-$ modjolt check ordered-startup
-  ✓ starts-in-order  8.4s
-  ✓ default-together  8.4s
-  ✓ unit-tests  5.6s
-✓ 3 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
-
---- starts-in-order: sh "$MODJOLT_CHECKS/starts-in-order.sh"
-INFO ordered_startup: waiting for priority 1 to be RUNNING before starting the next priority
-INFO spawned: 'first' with pid 88359
-INFO success: first entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
-INFO ordered_startup: waiting for priority 2 to be RUNNING before starting the next priority
-INFO spawned: 'second' with pid 88368
-INFO success: second entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
-INFO spawned: 'third' with pid 88376
-started at: first 1797836360.165066, second 1797836363.179828, third 1797836366.203506
-ok: second 3.0s after first, third 3.0s after second
-
---- default-together: sh "$MODJOLT_CHECKS/default-together.sh"
-INFO spawned: 'first' with pid 88443
-INFO spawned: 'second' with pid 88444
-INFO spawned: 'third' with pid 88445
-INFO success: first entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
-INFO success: second entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
-INFO success: third entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
-started at: first 1797836368.6414971, second 1797836368.648195, third 1797836368.649133
-ok: all three started within 0.01s
-
---- unit-tests: sh "$MODJOLT_CHECKS/unit-tests.sh"
-...............................................                          [100%]
-407 passed, 30 deselected in 5.23s
+```ini
+[supervisord]
+ordered_startup = true
 ```
 
-## Use
+With it, the first start of each `autostart` program waits until every `autostart` program with a lower `priority` is `RUNNING` (it stayed up for its `startsecs`) or has given up (`FATAL`, or `EXITED` for one-shot jobs). Programs with the same priority start together. Without it, supervisord behaves exactly as it ships. For supervisor **4.3.0**.
 
-**1.** Once, in Claude Code:
+[236 people asked for this](https://github.com/Supervisor/supervisor/issues/122) (counted on 2026-12-21, open since 2012).
+
+## Get it
+
+In Claude Code:
 
 ```text
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-**2.** There is no link to paste. The request appears when the mod is published. Until then this copy is the mod.
+then paste:
 
-To run it yourself: approve it in your own terminal, then `modjolt use`.
+```text
+Give me Supervisor/supervisor 4.3.0 with this exact mod: https://github.com/modjolt/mods/tree/79e26b96e28e171a97c76b9820dfd50cc4b9c964/supervisor-ordered-startup and nothing else.
+```
 
-Nothing from the mod runs until you approve it in your own terminal. ModJolt is tested with Node.js 20, 22 and 24.
+ModJolt fetches supervisor and only this folder, then asks for **your** approval in your own terminal before anything runs. The tests run in the system sandbox with no network. You get a private environment with the modded `supervisord` in `.apex/venv/bin/`; point your service at it. When supervisor releases a new version, `modjolt update` moves to it, carries the change and tests it again.
 
-## Share
+You need Python 3, [uv](https://docs.astral.sh/uv/) and git. The change is [about 160 lines in 7 files, half of it tests and docs](patch.diff), under supervisor's own licence ([UPSTREAM-LICENSE](UPSTREAM-LICENSE)); each changed file carries a line saying so, as that licence asks.
 
-Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ModJolt mod.
+## How it was proven
+
+| Test | Without the mod | With it |
+|---|---|---|
+| the real `supervisord` runs three programs (priorities 1, 2, 3, `startsecs=2`) that record when they start: with `ordered_startup = true`, priority 2 starts only after priority 1 is `RUNNING`, and 3 after 2 | fails (all three start in the same moment) | passes (each 3 s after the one before) |
+| the same three programs without the setting all start at once, as supervisord ships | passes | passes |
+| supervisor's own tests of options, processes, supervisord and events, with new tests for the setting, the start gate, equal priorities, programs that gave up, `autostart=false` and restarts | pass | pass |
+
+The full test suite: no new failures. 40 of its tests write to a fixed `/tmp` path, which ModJolt's sandbox closes, so they fail here with and without the mod.
+
+**Limits:** only the first start at boot (and after `reload`) is ordered. Restarts by `autorestart` and `supervisorctl start` are not held. "Ready" means `RUNNING` after `startsecs`, not a health check: set `startsecs` long enough for the program to be usable. A program that never reaches `RUNNING` holds the next priorities until it gives up after `startretries`.
 
 ## Where it runs, and what was checked
 
