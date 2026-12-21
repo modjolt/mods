@@ -1,0 +1,132 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.7",
+  "id": "config-changes",
+  "title": "--config-changes FILE: keep the config file read-only and write changes…",
+  "author": "ModJolt",
+  "app": "rclone/rclone",
+  "upstream": "https://github.com/rclone/rclone",
+  "base": {
+    "ref": "v1.76.1",
+    "sha": "90b51bb9bccc1df9ab0edb9524b30345315ab00b"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "writes-changes",
+      "run": "sh \"$MODJOLT_CHECKS/writes-changes.sh\""
+    },
+    {
+      "name": "changes-apply",
+      "run": "sh \"$MODJOLT_CHECKS/changes-apply.sh\""
+    },
+    {
+      "name": "delete-refused",
+      "run": "sh \"$MODJOLT_CHECKS/delete-refused.sh\""
+    },
+    {
+      "name": "default-unchanged",
+      "run": "sh \"$MODJOLT_CHECKS/default-unchanged.sh\""
+    },
+    {
+      "name": "go-tests",
+      "run": "sh \"$MODJOLT_CHECKS/go-tests.sh\""
+    }
+  ],
+  "files": [
+    "docs/content/docs.md",
+    "fs/config/config.go",
+    "fs/config/configfile/configfile.go",
+    "fs/config/configfile/configfile_test.go",
+    "fs/config/configflags/configflags.go"
+  ],
+  "guards": [
+    "default-unchanged",
+    "go-tests"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "writes-changes",
+      "changes-apply",
+      "delete-refused"
+    ],
+    "guards": [
+      "default-unchanged",
+      "go-tests"
+    ],
+    "on": {
+      "version": "v1.76.1",
+      "commit": "90b51bb9bccc1df9ab0edb9524b30345315ab00b",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "date": "2026-12-21"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "v1.76.1",
+      "commit": "90b51bb9bccc1df9ab0edb9524b30345315ab00b",
+      "content": "eeef52ad6a96d75346265c6a0ad74db43acb96af5c5a34cbd1248a03dba8976b",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "writes-changes",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "changes-apply",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "delete-refused",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "default-unchanged",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "go-tests",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-21",
+      "exact": true
+    },
+    "appTests": "run by the author with this mod (`modjolt test`): no new failures among the tests that ran. This is a partial answer: the app's own tests already fail on the untouched version here (7 failing line(s), exit 1), so some of them may have stopped early o"
+  },
+  "setup": {
+    "install": "go mod download",
+    "test": "export GOCACHE=\"$PWD/.apex/cache/go-build\" GOFLAGS=-modcacherw GOTOOLCHAIN=local GOPROXY=off && go test ./fs/... ./cmd/config/...",
+    "build": "export GOCACHE=\"$PWD/.apex/cache/go-build\" GOFLAGS=-modcacherw GOTOOLCHAIN=local GOPROXY=off && go build -o \"$MODJOLT_BUILD/rclone\" .",
+    "hints": [
+      "checks should run the built program from \"$MODJOLT_BUILD/<name>\" instead of building it themselves"
+    ],
+    "run": ".apex/build/rclone"
+  },
+  "hash": "eeef52ad6a96d75346265c6a0ad74db43acb96af5c5a34cbd1248a03dba8976b",
+  "listing": {
+    "description": "--config-changes FILE: keep the config file read-only and write changes…, for rclone/rclone v1.76.1. Community mod by ModJolt. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "rclone-mod",
+      "rclone",
+      "go",
+      "cli"
+    ]
+  }
+}

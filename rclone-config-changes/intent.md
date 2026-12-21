@@ -1,0 +1,1 @@
+--config-changes FILE: keep the config file read-only and write changes rclone makes (tokens, cached values) to a separate file (rclone/rclone#3655)

@@ -1,0 +1,3 @@
+# Guard: rclone's own tests for the config file, config and flags.
+export GOCACHE="$PWD/.apex/cache/go-build" GOFLAGS=-modcacherw GOTOOLCHAIN=local GOPROXY=off
+go test ./fs/config/...

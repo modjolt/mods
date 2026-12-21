@@ -1,0 +1,38 @@
+$ modjolt check config-changes
+  ✓ writes-changes  1.5s
+  ✓ changes-apply  312ms
+  ✓ delete-refused  264ms
+  ✓ default-unchanged  258ms
+  ✓ go-tests  1.4s
+✓ 5 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
+
+--- writes-changes: sh "$MODJOLT_CHECKS/writes-changes.sh"
+[keep]
+type = local
+description = my notes
+ok
+
+--- changes-apply: sh "$MODJOLT_CHECKS/changes-apply.sh"
+from-b.txt
+from-a.txt
+from-b.txt
+ok
+
+--- delete-refused: sh "$MODJOLT_CHECKS/delete-refused.sh"
+2026/12/21 14:40:48 ERROR : Can't delete section "keep": it is in the config file, which --config-changes leaves unchanged
+docs:
+keep:
+ok
+
+--- default-unchanged: sh "$MODJOLT_CHECKS/default-unchanged.sh"
+from-a.txt
+ok
+
+--- go-tests: sh "$MODJOLT_CHECKS/go-tests.sh"
+ok  	github.com/rclone/rclone/fs/config	(cached)
+ok  	github.com/rclone/rclone/fs/config/configfile	(cached)
+?   	github.com/rclone/rclone/fs/config/configflags	[no test files]
+ok  	github.com/rclone/rclone/fs/config/configmap	(cached)
+ok  	github.com/rclone/rclone/fs/config/configstruct	(cached)
+?   	github.com/rclone/rclone/fs/config/flags	[no test files]
+ok  	github.com/rclone/rclone/fs/config/obscure	(cached)

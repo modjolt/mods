@@ -1,0 +1,464 @@
+diff --git a/docs/content/docs.md b/docs/content/docs.md
+index 8264aba9056d94d7f8d9d35f0229aa0fc08b1335..43e479298ac883ea223fb31296df8d790f5171eb 100644
+--- a/docs/content/docs.md
++++ b/docs/content/docs.md
+@@ -1422,6 +1422,25 @@ of the resolved configuration file, but if this directory is also a
+ symbolic link it will not be resolved and the temporary files will be
+ written to the location of the directory symbolic link.
+ 
++### --config-changes string
++
++Write changes to the config to this file and leave the config file
++itself unchanged. Use it when the config file is read only or kept
++somewhere else, for example in a dotfiles repository or a container
++image. E.g. `rclone --config-changes ~/.cache/rclone/changes.conf lsf remote:`.
++
++Changes are what rclone writes while it runs, such as refreshed OAuth
++tokens, and what `rclone config` writes. When rclone reads the config,
++the values in this file are applied on top of the config file, and
++remotes that are only in this file can be used too. The file has the
++same format as the config file. It is created when rclone first writes
++a change.
++
++Remotes and values that are in the config file can't be deleted while
++`--config-changes` is in use: rclone logs an error and leaves them.
++
++Can also be set with the `RCLONE_CONFIG_CHANGES` environment variable.
++
+ ### --contimeout Duration
+ 
+ Set the connection timeout. This should be in go time format which
+diff --git a/fs/config/config.go b/fs/config/config.go
+index 3b24f22952e682d2857311a3773e9c0e0fcdbdf2..9e130c16f140b665e53b6b30da2dd68bb4ac9ee4 100644
+--- a/fs/config/config.go
++++ b/fs/config/config.go
+@@ -118,9 +118,10 @@ var (
+ )
+ 
+ var (
+-	configPath string
+-	cacheDir   string
+-	data       Storage
++	configPath        string
++	configChangesPath string
++	cacheDir          string
++	data              Storage
+ 
+ 	dataLoadedMu sync.Mutex
+ 	dataLoaded   bool
+@@ -343,6 +344,28 @@ func SetConfigPath(path string) (err error) {
+ 	return nil
+ }
+ 
++// GetConfigChangesPath returns the path of the file that changes to
++// the config are written to, or "" if they are written to the config
++// file itself
++func GetConfigChangesPath() string {
++	return configChangesPath
++}
++
++// SetConfigChangesPath sets the file that changes to the config are
++// written to, leaving the config file itself read only. An empty path
++// writes changes to the config file as usual.
++func SetConfigChangesPath(path string) (err error) {
++	if path == "" {
++		configChangesPath = ""
++		return nil
++	}
++	if err = file.IsReserved(path); err != nil {
++		return err
++	}
++	configChangesPath, err = filepath.Abs(path)
++	return err
++}
++
+ // SetData sets new config file storage
+ func SetData(newData Storage) {
+ 	// If no config file, use in-memory config (which is the default)
+diff --git a/fs/config/configfile/configfile.go b/fs/config/configfile/configfile.go
+index 55f36456795fc6c83dc62480c4e104e98bf6ac16..445257e364769befc1a6fd9be2c47ca0c38e8788 100644
+--- a/fs/config/configfile/configfile.go
++++ b/fs/config/configfile/configfile.go
+@@ -25,9 +25,22 @@ func Install() {
+ // Storage implements config.Storage for saving and loading config
+ // data in a simple INI based file.
+ type Storage struct {
+-	mu sync.Mutex           // to protect the following variables
+-	gc *goconfig.ConfigFile // config file loaded - not thread safe
+-	fi os.FileInfo          // stat of the file when last loaded
++	mu      sync.Mutex           // to protect the following variables
++	gc      *goconfig.ConfigFile // config file loaded - not thread safe
++	fi      os.FileInfo          // stat of the file when last loaded
++	base    *goconfig.ConfigFile // with --config-changes: the config file as read
++	changes *goconfig.ConfigFile // with --config-changes: the changes, also merged into gc
++	cfi     os.FileInfo          // with --config-changes: stat of the changes file when last loaded
++}
++
++// fileChanged returns true if the file at path differs from what was
++// loaded with stat fi
++func fileChanged(path string, fi os.FileInfo) bool {
++	newFi, err := os.Stat(path)
++	if err != nil {
++		return fi != nil && !os.IsNotExist(err)
++	}
++	return fi == nil || !newFi.ModTime().Equal(fi.ModTime()) || newFi.Size() != fi.Size()
+ }
+ 
+ // Check to see if we need to reload the config
+@@ -37,14 +50,13 @@ func (s *Storage) _check() {
+ 	if configPath := config.GetConfigPath(); configPath != "" {
+ 		// Check to see if config file has changed since it was last loaded
+ 		fi, err := os.Stat(configPath)
+-		if err == nil {
+-			// check to see if config file has changed and if it has, reload it
+-			if s.fi == nil || !fi.ModTime().Equal(s.fi.ModTime()) || fi.Size() != s.fi.Size() {
+-				fs.Debugf(nil, "Config file has changed externally - reloading")
+-				err := s._load()
+-				if err != nil {
+-					fs.Errorf(nil, "Failed to read config file - using previous config: %v", err)
+-				}
++		changesPath := config.GetConfigChangesPath()
++		if (err == nil && (s.fi == nil || !fi.ModTime().Equal(s.fi.ModTime()) || fi.Size() != s.fi.Size())) ||
++			(changesPath != "" && s.changes != nil && fileChanged(changesPath, s.cfi)) {
++			fs.Debugf(nil, "Config file has changed externally - reloading")
++			err := s._load()
++			if err != nil {
++				fs.Errorf(nil, "Failed to read config file - using previous config: %v", err)
+ 			}
+ 		}
+ 	}
+@@ -65,33 +77,70 @@ func (s *Storage) _load() (err error) {
+ 	if configPath == "" {
+ 		return config.ErrorConfigFileNotFound
+ 	}
++	changesPath := config.GetConfigChangesPath()
+ 
+-	fd, err := os.Open(configPath)
++	data, fi, err := readConfigFile(configPath)
+ 	if err != nil {
+-		if os.IsNotExist(err) {
++		if !os.IsNotExist(err) {
++			return err
++		}
++		if changesPath == "" {
+ 			return config.ErrorConfigFileNotFound
+ 		}
+-		return err
+ 	}
+-	defer fs.CheckClose(fd, &err)
+-
+-	// Update s.fi with the current file info
+-	s.fi, _ = os.Stat(configPath)
++	s.fi = fi
+ 
+-	cryptReader, err := config.Decrypt(fd)
++	gc, err := goconfig.LoadFromReader(bytes.NewReader(data))
+ 	if err != nil {
+ 		return err
+ 	}
++	if changesPath == "" {
++		s.gc, s.base, s.changes, s.cfi = gc, nil, nil, nil
++		return nil
++	}
+ 
+-	gc, err := goconfig.LoadFromReader(cryptReader)
++	// With --config-changes, gc is the config file with the changes on top
++	base, err := goconfig.LoadFromReader(bytes.NewReader(data))
+ 	if err != nil {
+ 		return err
+ 	}
+-	s.gc = gc
+-
++	changesData, cfi, err := readConfigFile(changesPath)
++	if err != nil && !os.IsNotExist(err) {
++		return fmt.Errorf("failed to read config changes file: %w", err)
++	}
++	changes, err := goconfig.LoadFromReader(bytes.NewReader(changesData))
++	if err != nil {
++		return fmt.Errorf("failed to read config changes file: %w", err)
++	}
++	for _, section := range changes.GetSectionList() {
++		for _, key := range changes.GetKeyList(section) {
++			value, _ := changes.GetValue(section, key)
++			gc.SetValue(section, key, value)
++		}
++	}
++	s.gc, s.base, s.changes, s.cfi = gc, base, changes, cfi
+ 	return nil
+ }
+ 
++// readConfigFile reads and decrypts the config file at path
++func readConfigFile(path string) (data []byte, fi os.FileInfo, err error) {
++	fd, err := os.Open(path)
++	if err != nil {
++		return nil, nil, err
++	}
++	defer fs.CheckClose(fd, &err)
++	fi, _ = os.Stat(path)
++	cryptReader, err := config.Decrypt(fd)
++	if err != nil {
++		return nil, nil, err
++	}
++	var buf bytes.Buffer
++	if _, err = buf.ReadFrom(cryptReader); err != nil {
++		return nil, nil, err
++	}
++	return buf.Bytes(), fi, nil
++}
++
+ // Load the config from permanent storage, decrypting if necessary
+ func (s *Storage) Load() (err error) {
+ 	s.mu.Lock()
+@@ -108,18 +157,34 @@ func (s *Storage) Save() error {
+ 	if configPath == "" {
+ 		return fmt.Errorf("failed to save config file, path is empty")
+ 	}
++	if changesPath := config.GetConfigChangesPath(); changesPath != "" && s.changes != nil {
++		fi, err := saveConfigFile(changesPath, s.changes)
++		if err == nil {
++			s.cfi = fi
++		}
++		return err
++	}
++	fi, err := saveConfigFile(configPath, s.gc)
++	if err == nil {
++		s.fi = fi
++	}
++	return err
++}
++
++// saveConfigFile writes gc to configPath, encrypting if necessary
++func saveConfigFile(configPath string, gc *goconfig.ConfigFile) (os.FileInfo, error) {
+ 	configDir, configName := filepath.Split(configPath)
+ 
+ 	info, err := os.Lstat(configPath)
+ 	if err != nil {
+ 		if !os.IsNotExist(err) {
+-			return fmt.Errorf("failed to resolve config file path: %w", err)
++			return nil, fmt.Errorf("failed to resolve config file path: %w", err)
+ 		}
+ 	} else {
+ 		if info.Mode()&os.ModeSymlink != 0 {
+ 			configPath, err = os.Readlink(configPath)
+ 			if err != nil {
+-				return fmt.Errorf("failed to resolve config file symbolic link: %w", err)
++				return nil, fmt.Errorf("failed to resolve config file symbolic link: %w", err)
+ 			}
+ 			if !filepath.IsAbs(configPath) {
+ 				configPath = filepath.Join(configDir, configPath)
+@@ -129,11 +194,11 @@ func (s *Storage) Save() error {
+ 	}
+ 	err = file.MkdirAll(configDir, os.ModePerm)
+ 	if err != nil {
+-		return fmt.Errorf("failed to create config directory: %w", err)
++		return nil, fmt.Errorf("failed to create config directory: %w", err)
+ 	}
+ 	f, err := os.CreateTemp(configDir, configName)
+ 	if err != nil {
+-		return fmt.Errorf("failed to create temp file for new config: %w", err)
++		return nil, fmt.Errorf("failed to create temp file for new config: %w", err)
+ 	}
+ 	defer func() {
+ 		_ = f.Close()
+@@ -143,18 +208,18 @@ func (s *Storage) Save() error {
+ 	}()
+ 
+ 	var buf bytes.Buffer
+-	if err := goconfig.SaveConfigData(s.gc, &buf); err != nil {
+-		return fmt.Errorf("failed to save config file: %w", err)
++	if err := goconfig.SaveConfigData(gc, &buf); err != nil {
++		return nil, fmt.Errorf("failed to save config file: %w", err)
+ 	}
+ 
+ 	if err := config.Encrypt(&buf, f); err != nil {
+-		return err
++		return nil, err
+ 	}
+ 
+ 	_ = f.Sync()
+ 	err = f.Close()
+ 	if err != nil {
+-		return fmt.Errorf("failed to close config file: %w", err)
++		return nil, fmt.Errorf("failed to close config file: %w", err)
+ 	}
+ 
+ 	var fileMode os.FileMode = 0600
+@@ -175,11 +240,11 @@ func (s *Storage) Save() error {
+ 
+ 	fbackup, err := os.CreateTemp(configDir, configName+".old")
+ 	if err != nil {
+-		return fmt.Errorf("failed to create temp file for old config backup: %w", err)
++		return nil, fmt.Errorf("failed to create temp file for old config backup: %w", err)
+ 	}
+ 	err = fbackup.Close()
+ 	if err != nil {
+-		return fmt.Errorf("failed to close temp file for old config backup: %w", err)
++		return nil, fmt.Errorf("failed to close temp file for old config backup: %w", err)
+ 	}
+ 	keepBackup := true
+ 	defer func() {
+@@ -192,19 +257,18 @@ func (s *Storage) Save() error {
+ 
+ 	if err = os.Rename(configPath, fbackup.Name()); err != nil {
+ 		if !os.IsNotExist(err) {
+-			return fmt.Errorf("failed to move previous config to backup location: %w", err)
++			return nil, fmt.Errorf("failed to move previous config to backup location: %w", err)
+ 		}
+ 		keepBackup = false // no existing file, no need to keep backup even if writing of new file fails
+ 	}
+ 	if err = os.Rename(f.Name(), configPath); err != nil {
+-		return fmt.Errorf("failed to move newly written config from %s to final location: %v", f.Name(), err)
++		return nil, fmt.Errorf("failed to move newly written config from %s to final location: %v", f.Name(), err)
+ 	}
+ 	keepBackup = false // new file was written, no need to keep backup
+ 
+-	// Update s.fi with the newly written file
+-	s.fi, _ = os.Stat(configPath)
+-
+-	return nil
++	// The stat of the newly written file
++	fi, _ := os.Stat(configPath)
++	return fi, nil
+ }
+ 
+ // Serialize the config into a string
+@@ -238,6 +302,13 @@ func (s *Storage) DeleteSection(section string) {
+ 	defer s.mu.Unlock()
+ 
+ 	s._check()
++	if s.changes != nil {
++		if _, err := s.base.GetSection(section); err == nil {
++			fs.Errorf(nil, "Can't delete section %q: it is in the config file, which --config-changes leaves unchanged", section)
++			return
++		}
++		s.changes.DeleteSection(section)
++	}
+ 	s.gc.DeleteSection(section)
+ }
+ 
+@@ -329,6 +400,9 @@ func (s *Storage) SetValue(section string, key string, value string) {
+ 		return
+ 	}
+ 	s.gc.SetValue(section, key, value)
++	if s.changes != nil {
++		s.changes.SetValue(section, key, value)
++	}
+ }
+ 
+ // DeleteKey removes the key under section
+@@ -337,6 +411,13 @@ func (s *Storage) DeleteKey(section string, key string) bool {
+ 	defer s.mu.Unlock()
+ 
+ 	s._check()
++	if s.changes != nil {
++		if _, err := s.base.GetValue(section, key); err == nil {
++			fs.Errorf(nil, "Can't delete %q in section %q: it is in the config file, which --config-changes leaves unchanged", key, section)
++			return false
++		}
++		s.changes.DeleteKey(section, key)
++	}
+ 	return s.gc.DeleteKey(section, key)
+ }
+ 
+diff --git a/fs/config/configfile/configfile_test.go b/fs/config/configfile/configfile_test.go
+index f941be98fe0b54dcb1ab80044780d2ed92cee1f4..1e5ac410f02b5eb43e20bed490c63544ada5a6e6 100644
+--- a/fs/config/configfile/configfile_test.go
++++ b/fs/config/configfile/configfile_test.go
+@@ -467,3 +467,65 @@ func TestPipedConfig(t *testing.T) {
+ 		assert.Equal(t, configData, string(got))
+ 	})
+ }
++
++// Point --config-changes at a file in a temporary directory
++func setConfigChangesFile(t *testing.T) string {
++	changesPath := filepath.Join(t.TempDir(), "changes.conf")
++	require.NoError(t, config.SetConfigChangesPath(changesPath))
++	t.Cleanup(func() { assert.NoError(t, config.SetConfigChangesPath("")) })
++	return changesPath
++}
++
++func TestConfigFileChanges(t *testing.T) {
++	defer setConfigFile(t, configData)()
++	changesPath := setConfigChangesFile(t)
++	require.NoError(t, os.WriteFile(changesPath, []byte("[two]\nfruit = pear\n\n[four]\ntype = number4\n"), 0600))
++	data := &Storage{}
++	require.NoError(t, data.Load())
++
++	t.Run("Merged", func(t *testing.T) {
++		value, found := data.GetValue("two", "fruit")
++		assert.True(t, found)
++		assert.Equal(t, "pear", value)
++		value, _ = data.GetValue("two", "topping")
++		assert.Equal(t, "nuts", value)
++		assert.Equal(t, []string{"one", "two", "three", "four"}, data.GetSectionList())
++	})
++
++	t.Run("SaveWritesChangesOnly", func(t *testing.T) {
++		data.SetValue("one", "fruit", "plum")
++		require.NoError(t, data.Save())
++
++		buf, err := os.ReadFile(config.GetConfigPath())
++		require.NoError(t, err)
++		assert.Equal(t, configData, toUnix(string(buf)))
++
++		buf, err = os.ReadFile(changesPath)
++		require.NoError(t, err)
++		assert.Contains(t, toUnix(string(buf)), "[one]\nfruit = plum\n")
++
++		reloaded := &Storage{}
++		require.NoError(t, reloaded.Load())
++		value, _ := reloaded.GetValue("one", "fruit")
++		assert.Equal(t, "plum", value)
++		value, _ = reloaded.GetValue("one", "type")
++		assert.Equal(t, "number1", value)
++	})
++
++	t.Run("DeleteFromConfigFileRefused", func(t *testing.T) {
++		assert.False(t, data.DeleteKey("three", "fruit"))
++		value, found := data.GetValue("three", "fruit")
++		assert.True(t, found)
++		assert.Equal(t, "banana", value)
++
++		data.DeleteSection("one")
++		assert.True(t, data.HasSection("one"))
++		value, _ = data.GetValue("one", "fruit")
++		assert.Equal(t, "plum", value)
++	})
++
++	t.Run("DeleteFromChanges", func(t *testing.T) {
++		data.DeleteSection("four")
++		assert.False(t, data.HasSection("four"))
++	})
++}
+diff --git a/fs/config/configflags/configflags.go b/fs/config/configflags/configflags.go
+index 648d2ce0a268c9e204c504d5f5f994e7727b2bd2..bdbd784fdebd399bada9c5f7de987a9176e023e0 100644
+--- a/fs/config/configflags/configflags.go
++++ b/fs/config/configflags/configflags.go
+@@ -35,6 +35,7 @@ var (
+ 	downloadHeaders []string
+ 	headers         []string
+ 	metadataSet     []string
++	configChanges   string
+ )
+ 
+ // AddFlags adds the non filing system specific flags to the command
+@@ -45,6 +46,7 @@ func AddFlags(ci *fs.ConfigInfo, flagSet *pflag.FlagSet) {
+ 	flags.CountVarP(flagSet, &verbose, "verbose", "v", "Print lots more stuff (repeat for more)", "Logging,Important")
+ 	flags.BoolVarP(flagSet, &quiet, "quiet", "q", false, "Print as little stuff as possible", "Logging")
+ 	flags.StringVarP(flagSet, &configPath, "config", "", config.GetConfigPath(), "Config file", "Config")
++	flags.StringVarP(flagSet, &configChanges, "config-changes", "", "", "Write config changes (such as refreshed tokens) to this file, leaving the config file unchanged", "Config")
+ 	flags.StringVarP(flagSet, &cacheDir, "cache-dir", "", config.GetCacheDir(), "Directory rclone will use for caching", "Config")
+ 	flags.StringVarP(flagSet, &tempDir, "temp-dir", "", os.TempDir(), "Directory rclone will use for temporary files", "Config")
+ 	flags.BoolVarP(flagSet, &dumpHeaders, "dump-headers", "", false, "Dump HTTP headers - may contain sensitive info", "Debugging")
+@@ -172,6 +174,11 @@ func SetFlags(ci *fs.ConfigInfo) {
+ 		fs.Fatalf(nil, "--config: Failed to set %q as config path: %v", configPath, err)
+ 	}
+ 
++	// Process --config-changes path
++	if err := config.SetConfigChangesPath(configChanges); err != nil {
++		fs.Fatalf(nil, "--config-changes: Failed to set %q as config changes path: %v", configChanges, err)
++	}
++
+ 	// Process --cache-dir path
+ 	if err := config.SetCacheDir(cacheDir); err != nil {
+ 		fs.Fatalf(nil, "--cache-dir: Failed to set %q as cache dir: %v", cacheDir, err)

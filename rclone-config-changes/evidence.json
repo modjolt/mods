@@ -1,0 +1,17 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/transcript.txt",
+      "alt": "Terminal transcript: the checks of config-changes passing",
+      "kind": "transcript",
+      "approved": true,
+      "size": 1175,
+      "sha256": "fa2fa703f7f8d8bf2d49102c471d2c9e241c5183bc437e114b6e6d430d7ddeb3",
+      "record": {
+        "content": "eeef52ad6a96d75346265c6a0ad74db43acb96af5c5a34cbd1248a03dba8976b",
+        "date": "2026-12-21"
+      }
+    }
+  ]
+}
