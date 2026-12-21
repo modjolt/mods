@@ -1,112 +1,53 @@
-<!-- modjolt:generated start -->
+<a href="https://github.com/modjolt/modjolt"><img src="../images/modjolt-mark.png" alt="ModJolt" width="140"></a>
 
-# ansible/ansible: ansible-galaxy collection uninstall removes installed collections…
+# ansible-galaxy collection uninstall
 
-**ModJolt**
+**Made with [ModJolt](https://github.com/modjolt/modjolt):** describe the feature you want in an open-source app, Claude Code builds it, and ModJolt tests it and keeps it working when the app updates. Not affiliated with or endorsed by the Ansible project or Red Hat.
 
-A community mod. Not reviewed by ModJolt. Not endorsed by ansible.
+`ansible-galaxy` can install and list collections, but not remove them: you find the folder yourself and `rm -rf` it, and an old copy in another path can stay behind. This adds the missing command:
 
-ansible-galaxy collection uninstall removes installed collections (ansible/ansible#67759)
-
-Terminal transcript: the checks of collection-uninstall passing (mod content `8fb291d90480`, 2026-12-21):
-
-```text
-$ modjolt check collection-uninstall
-  ✓ removes-one  2.5s
-  ✓ default-path  1.8s
-  ✓ not-installed  2.0s
-  ✓ install-list  1.8s
-  ✓ unit-tests  1.7s
-✓ 5 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
-
---- removes-one: sh "$MODJOLT_CHECKS/removes-one.sh"
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-- removed mjcheck.alpha 1.0.0 from ~/zones/ansible-6f7cf58e3eefe43c~/cols/ansible_collections/mjcheck/alpha
-ok: alpha removed, beta kept
-
---- default-path: sh "$MODJOLT_CHECKS/default-path.sh"
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-- removed mjcheck.alpha 1.0.0 from ~/zones/ansible-6f7cf58e3eefe43c~/default/ansible_collections/mjcheck/alpha
-ok: removed from the default path
-
---- not-installed: sh "$MODJOLT_CHECKS/not-installed.sh"
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-[ERROR]: mjcheck.nothere is not installed in ~/zones/ansible-6f7cf58e3eefe43c~/default; nothing was removed for it.
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-[WARNING]: mjcheck.alpha 1.0.0 at ~/zones/ansible-6f7cf58e3eefe43c~/default/ansible_collections/mjcheck/alpha is outside the collections path(s) to remove from (~/zones/ansible-6f7cf58e3eefe43c~/other), so it was not removed.
-[ERROR]: mjcheck.alpha is not installed in ~/zones/ansible-6f7cf58e3eefe43c~/other; nothing was removed for it.
-ok: errors, nothing removed
-
---- install-list: sh "$MODJOLT_CHECKS/install-list.sh"
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-<app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-  from cryptography.hazmat.primitives.asymmetric.dsa import (
-
-# ~/zones/ansible-6f7cf58e3eefe43c~/cols/ansible_collections
-Collection    Version
-------------- -------
-mjcheck.alpha 1.0.0  
-mjcheck.beta  1.0.0  
-ok
-
---- unit-tests: sh "$MODJOLT_CHECKS/unit-tests.sh"
-=============================== warnings summary ===============================
-lib/ansible/_internal/_ssh/_ssh_agent.py:17
-  <app>/lib/ansible/_internal/_ssh/_ssh_agent.py:17: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
-    from cryptography.hazmat.primitives.asymmetric.dsa import (
-
-test/units/cli/test_galaxy.py: 46 warnings
-test/units/galaxy/test_collection_install.py: 14 warnings
-  <app>/lib/ansible/plugins/loader.py:1723: UserWarning: AnsibleCollectionFinder has already been configured
-    warnings.warn('AnsibleCollectionFinder has already been configured')
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-182 passed, 2 deselected, 61 warnings in 1.22s
+```sh
+ansible-galaxy collection uninstall community.general
+ansible-galaxy collection uninstall community.general -p ./collections
 ```
 
-## Use
+It removes every installed copy of the collection in the configured collections paths (`COLLECTIONS_PATHS`), or only in the paths you give with `-p`, along with its install record, and says what it removed and where. A copy outside those paths (for example one bundled with the `ansible` pip package) is left alone with a warning. A collection that is not installed is an error, and nothing is removed. For ansible-core **v2.22.1**.
 
-**1.** Once, in Claude Code:
+[174 people asked for this](https://github.com/ansible/ansible/issues/67759) (counted on 2026-12-21, open since 2020).
+
+## Get it
+
+In Claude Code:
 
 ```text
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-**2.** There is no link to paste. The request appears when the mod is published. Until then this copy is the mod.
+then paste:
 
-To run it yourself: approve it in your own terminal, then `modjolt use`.
+```text
+Give me ansible/ansible v2.22.1 with this exact mod: https://github.com/modjolt/mods/tree/522a0968f97cee088e28bc0fc935ffcb5d7619b0/ansible-collection-uninstall and nothing else. Its checks need pytest: before the import, set the install step with modjolt config install "uv venv -q --clear -p python3 .apex/venv && uv pip install -q -p .apex/venv/bin/python -e . pytest pytest-mock pytest-xdist"
+```
 
-Nothing from the mod runs until you approve it in your own terminal. ModJolt is tested with Node.js 20, 22 and 24.
+ModJolt fetches ansible-core and only this folder, then asks for **your** approval in your own terminal before anything runs. The tests run in the system sandbox with no network. You get `ansible-galaxy` in `.apex/venv/bin/` of that copy; use it for `collection uninstall`, it reads the same collections paths as your installed Ansible. When ansible-core releases a new version, `modjolt update` moves to it, carries the change and tests it again.
 
-## Share
+You need Python 3 and [uv](https://docs.astral.sh/uv/). The change is [about 80 lines of Python in `lib/ansible/cli/galaxy.py`, plus unit tests and a changelog fragment](patch.diff), under ansible-core's GPL-3.0 licence ([UPSTREAM-LICENSE](UPSTREAM-LICENSE)).
 
-Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ModJolt mod.
+## How it was proven
+
+Each check runs `collection init` and `collection build` for two test collections, `mjcheck.alpha` and `mjcheck.beta`, and installs them from their local tarballs into a temporary folder. No network.
+
+| Test | Without the mod | With it |
+|---|---|---|
+| `uninstall mjcheck.alpha -p DIR` removes alpha, keeps beta, and `collection list` agrees | fails ("invalid choice: 'uninstall'") | passes |
+| without `-p`, it removes the copy from the configured collections path | fails ("invalid choice: 'uninstall'") | passes |
+| a collection that is not installed is an error; with `-p`, a copy in another path is not touched | fails ("invalid choice: 'uninstall'") | passes |
+| `collection install` and `collection list` work as before | passes | passes |
+| ansible's unit tests for the galaxy CLI and collection install, with 3 new ones for uninstall | pass | pass |
+
+ansible-core's unit tests under `test/units/cli` and `test/units/galaxy`: the same 10 failures here with and without the mod (they also fail on the untouched version on this Mac), and 408 pass with the mod against 405 without it (the 3 new tests).
+
+**Limits:** it does not remove the collection's dependencies, and it does not touch roles (`ansible-galaxy role remove` already exists). It asks no confirmation question.
 
 ## Where it runs, and what was checked
 

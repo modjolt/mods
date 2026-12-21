@@ -23,6 +23,7 @@ ModJolt fetches the app, downloads only that mod's folder, and asks for your app
 <!-- MODS:BEGIN -->
 | Mod | App | The request |
 |---|---|---|
+| [ansible-collection-uninstall](ansible-collection-uninstall): `ansible-galaxy collection uninstall`, remove an installed collection | ansible-core v2.22.1 | [ansible#67759](https://github.com/ansible/ansible/issues/67759), 174 votes, open since 2020 |
 | [lerna-publish-dirty-tree](lerna-publish-dirty-tree): `lerna publish --no-verify-working-tree`, publish when CI changed `.npmrc` | lerna v10.1.3 | [lerna#2329](https://github.com/lerna/lerna/issues/2329), 69 votes, open since 2019 |
 | [asdf-best-matching-version](asdf-best-matching-version): `use_best_matching_version = yes`, `python 3.12` runs your newest installed 3.12.x | asdf v0.20.2 | [asdf#352](https://github.com/asdf-vm/asdf/issues/352), 98 votes, open since 2018 |
 | [sequelize-cli-migrate-transaction](sequelize-cli-migrate-transaction): `db:migrate --transaction`, a failed migration rolls back completely | sequelize-cli 6.6.5 | [cli#1364](https://github.com/sequelize/cli/issues/1364), 137 votes, open since 2018 |
