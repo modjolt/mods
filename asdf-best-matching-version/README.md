@@ -1,70 +1,51 @@
-<!-- modjolt:generated start -->
+<a href="https://github.com/modjolt/modjolt"><img src="../images/modjolt-mark.png" alt="ModJolt" width="140"></a>
 
-# asdf-vm/asdf: Use the best installed match for a partial version in .tool-versions, behind…
+# asdf that uses the best installed match for a partial version
 
-**ModJolt**
+**Made with [ModJolt](https://github.com/modjolt/modjolt):** describe the feature you want in an open-source app, Claude Code builds it, and ModJolt tests it and keeps it working when the app updates. Not affiliated with or endorsed by the asdf project.
 
-A community mod. Not reviewed by ModJolt. Not endorsed by asdf.
+asdf needs the exact version: with `python 3.12` in `.tool-versions` and 3.12.4 installed, it says no version is set. This adds one setting to `~/.asdfrc`:
 
-Use the best installed match for a partial version in .tool-versions, behind use_best_matching_version = yes (asdf-vm/asdf#352)
-
-Terminal transcript: the checks of best-matching-version passing (mod content `efdb182a86ee`, 2026-12-21):
-
-```text
-$ modjolt check best-matching-version
-  ✓ partial-picks-best  726ms
-  ✓ default-unchanged  531ms
-  ✓ exact-and-missing  632ms
-  ✓ go-tests  1.5s
-✓ 4 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
-
---- partial-picks-best: sh "$MODJOLT_CHECKS/partial-picks-best.sh"
-dummy 3.2 -> dummy 3.2.10
-dummy 3 -> dummy 3.20.0
-asdf current: Name            Version         Source                                                                                       Installed
-dummy           3.20.0          <app>/.apex/cache/bmv-partial/project/.tool-versions true
-ok: partial versions use the best installed match
-
---- default-unchanged: sh "$MODJOLT_CHECKS/default-unchanged.sh"
-exit 126: No version is set for command hello
-Consider adding one of the following versions in your config file at <app>/.apex/cache/bmv-default/project/.tool-versions
-dummy 3.20.0
-dummy 3.2.10
-dummy 3.2.1
-ok: unchanged without the setting
-
---- exact-and-missing: sh "$MODJOLT_CHECKS/exact-and-missing.sh"
-dummy 3.2.1 -> dummy 3.2.1
-dummy 4 -> exit 126: No version is set for command hello
-Consider adding one of the following versions in your config file at <app>/.apex/cache/bmv-exact/project/.tool-versions
-dummy 3.20.0
-dummy 3.2.10
-dummy 3.2.1
-ok: exact versions and missing versions behave as before
-
---- go-tests: export GOCACHE="$PWD/.apex/cache/go-build" GOFLAGS=-modcacherw GOTOOLCHAIN=local GOPROXY=off && go test ./internal/resolve/... ./internal/config/... ./internal/shims/...
-ok  	github.com/asdf-vm/asdf/internal/resolve	(cached)
-ok  	github.com/asdf-vm/asdf/internal/config	(cached)
-ok  	github.com/asdf-vm/asdf/internal/shims	(cached)
+```ini
+use_best_matching_version = yes
 ```
 
-## Use
+With it, a partial version uses the highest installed version that starts with it: `python 3.12` runs 3.12.4, `nodejs 20` runs your newest 20.x. `3.2` matches `3.2.10` but not `3.20.0`, and a release beats its release candidate. Shims, `asdf exec`, `asdf current` and `asdf where` all see the same version. An exact version that is installed always wins, and nothing is installed for you. Without the setting, asdf behaves as it ships. For asdf **v0.20.2**.
 
-**1.** Once, in Claude Code:
+[98 people asked for this](https://github.com/asdf-vm/asdf/issues/352) (counted on 2026-12-21, open since 2018).
+
+## Get it
+
+In Claude Code:
 
 ```text
 /plugin install modjolt --marketplace modjolt/modjolt
 ```
 
-**2.** There is no link to paste. The request appears when the mod is published. Until then this copy is the mod.
+then paste:
 
-To run it yourself: approve it in your own terminal, then `modjolt use`.
+```text
+Give me asdf-vm/asdf v0.20.2 with this exact mod: https://github.com/modjolt/mods/tree/5c504d8f3e7747f2541437ec1f1c3161aba75ff2/asdf-best-matching-version and nothing else. It needs the build step: set it with modjolt config build 'export GOCACHE="$PWD/.apex/cache/go-build" GOFLAGS=-modcacherw GOTOOLCHAIN=local GOPROXY=off && go build -o "$MODJOLT_BUILD/asdf" ./cmd/asdf' before the import.
+```
 
-Nothing from the mod runs until you approve it in your own terminal. ModJolt is tested with Node.js 20, 22 and 24.
+ModJolt fetches asdf and only this folder, then asks for **your** approval in your own terminal before anything runs. The tests run in the system sandbox with no network. You get a built `asdf` in `.apex/build/`; put it in place of the `asdf` on your `PATH` (your installed versions and plugins stay where they are). When asdf releases a new version, `modjolt update` moves to it, carries the change and tests it again.
 
-## Share
+You need Go and git. The change is [about 120 lines of Go in 2 files, plus tests and the docs entry](patch.diff), under asdf's MIT licence ([UPSTREAM-LICENSE](UPSTREAM-LICENSE)).
 
-Nothing is sent until you approve a publish plan in your own terminal. The repository would be under your GitHub account. The description would not call it an official ModJolt mod.
+## How it was proven
+
+Each check runs the built `asdf` with a test plugin that has 3.2.1, 3.2.10 and 3.20.0 installed, and calls the plugin's command through the real asdf shim.
+
+| Test | Without the mod | With it |
+|---|---|---|
+| with the setting, `dummy 3.2` runs 3.2.10, `dummy 3` runs 3.20.0, and `asdf current` shows 3.20.0 as installed | fails ("No version is set for command hello") | passes |
+| without the setting, `dummy 3.2` still fails, as asdf ships | passes | passes |
+| with the setting, an exact `3.2.1` runs 3.2.1, and `dummy 4` (nothing installed) still fails | passes | passes |
+| asdf's own tests of resolve, config and shims, with new ones for matching and version order | pass | pass |
+
+asdf's full Go test suite (`go test ./internal/...`): passes with and without the mod. The shell (bats) tests were not run.
+
+**Limits:** it only picks among versions you already have; `asdf install` with a partial version is unchanged. Version order is numeric part by part, which fits most tools but not every naming scheme. Ranges like `>=3.10` are not supported.
 
 ## Where it runs, and what was checked
 
