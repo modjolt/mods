@@ -1,0 +1,188 @@
+diff --git a/changelogs/fragments/galaxy-collection-uninstall.yml b/changelogs/fragments/galaxy-collection-uninstall.yml
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a75b2aff82ec137ff08a4d86c52788684ff21a5
+--- /dev/null
++++ b/changelogs/fragments/galaxy-collection-uninstall.yml
+@@ -0,0 +1,2 @@
++minor_changes:
++  - ansible-galaxy - add ``ansible-galaxy collection uninstall`` to remove installed collections from the collections path(s) (https://github.com/ansible/ansible/issues/67759).
+diff --git a/lib/ansible/cli/galaxy.py b/lib/ansible/cli/galaxy.py
+index 6b9f850f8bcee4d3c2e006811807b9babadea7ef..225cee38bf79533c3f41c1f16701906658c65697 100755
+--- a/lib/ansible/cli/galaxy.py
++++ b/lib/ansible/cli/galaxy.py
+@@ -36,6 +36,7 @@ from ansible.galaxy.collection import (
+     find_existing_collections,
+     install_collections,
+     publish_collection,
++    remove_source_metadata,
+     validate_collection_name,
+     validate_collection_path,
+     verify_collections,
+@@ -298,6 +299,7 @@ class GalaxyCLI(CLI):
+         self.add_install_options(collection_parser, parents=[common, force, cache_options])
+         self.add_list_options(collection_parser, parents=[common, collections_path])
+         self.add_verify_options(collection_parser, parents=[common, collections_path])
++        self.add_uninstall_options(collection_parser, parents=[common, collections_path])
+ 
+         # Add sub parser for the Galaxy role actions
+         role = type_parser.add_parser('role', help='Manage an Ansible Galaxy role.')
+@@ -390,6 +392,16 @@ class GalaxyCLI(CLI):
+             list_parser.add_argument('--format', dest='output_format', choices=('human', 'yaml', 'json'), default='human',
+                                      help="Format to display the list of collections in.")
+ 
++    def add_uninstall_options(self, parser, parents=None):
++        uninstall_parser = parser.add_parser('uninstall', parents=parents,
++                                             help='Remove installed collection(s) from the collections path(s). '
++                                                  'Their dependencies are not removed.')
++        uninstall_parser.set_defaults(func=self.execute_uninstall)
++
++        uninstall_parser.add_argument('args', metavar='collection_name', nargs='+', type=validate_collection_name,
++                                      help='The collection(s) to remove, as namespace.collection. Without -p, every copy '
++                                           'in the configured collections paths (COLLECTIONS_PATHS) is removed.')
++
+     def add_search_options(self, parser, parents=None):
+         search_parser = parser.add_parser('search', parents=parents,
+                                           help='Search the Galaxy database by tags, platforms, author and multiple '
+@@ -1729,6 +1741,64 @@ class GalaxyCLI(CLI):
+ 
+         return 0
+ 
++    @with_collection_artifacts_manager
++    def execute_uninstall(self, artifacts_manager=None):
++        """
++        Remove installed collections. Only the paths given with -p, or else the configured
++        collections paths, are touched. Dependencies are not removed.
++
++        :param artifacts_manager: Artifacts manager.
++        """
++        if artifacts_manager is not None:
++            artifacts_manager.require_build_metadata = False
++
++        remove_from = [GalaxyCLI._resolve_path(path) for path in (context.CLIARGS['collections_path'] or C.COLLECTIONS_PATHS)]
++        not_installed = []
++
++        for collection_name in context.CLIARGS['args']:
++            namespace, name = collection_name.split('.')
++            found = find_existing_collections(
++                remove_from + self.collection_paths,
++                artifacts_manager,
++                namespace_filter=namespace,
++                collection_filter=name,
++                dedupe=False,
++            )
++
++            removed = False
++            for collection in sorted(found, key=lambda c: c.src):
++                collection_path = to_text(collection.src, errors='surrogate_or_strict')
++                if not any(is_subpath(collection_path, path, real=True) for path in remove_from):
++                    display.warning(
++                        f"{collection_name} {collection.ver} at {collection_path} is outside the collections path(s) to remove from "
++                        f"({':'.join(remove_from)}), so it was not removed."
++                    )
++                    continue
++
++                b_collection_path = to_bytes(collection_path, errors='surrogate_or_strict')
++                remove_source_metadata(collection, b_collection_path)
++                try:
++                    shutil.rmtree(b_collection_path)
++                except OSError as ex:
++                    raise AnsibleError(f"Failed to remove {collection_name} from {collection_path}: {to_native(ex)}") from ex
++
++                b_namespace_path = os.path.dirname(b_collection_path)
++                if not os.listdir(b_namespace_path):
++                    os.rmdir(b_namespace_path)
++
++                removed = True
++                display.display(f"- removed {collection_name} {collection.ver} from {collection_path}")
++
++            if not removed:
++                not_installed.append(collection_name)
++
++        if not_installed:
++            raise AnsibleError(
++                f"{', '.join(not_installed)} is not installed in {':'.join(remove_from)}; nothing was removed for it."
++            )
++
++        return 0
++
+     def execute_publish(self):
+         """
+         Publish a collection into Ansible Galaxy. Requires the path to the collection tarball to publish.
+diff --git a/test/units/cli/galaxy/test_execute_uninstall_collection.py b/test/units/cli/galaxy/test_execute_uninstall_collection.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b212c86c6c770f8325046d5692d4e04a126c5d5
+--- /dev/null
++++ b/test/units/cli/galaxy/test_execute_uninstall_collection.py
+@@ -0,0 +1,72 @@
++# -*- coding: utf-8 -*-
++# Copyright (c) 2026 Ansible Project
++# GNU General Public License v3.0+ (see COPYING or https://www.gnu.org/licenses/gpl-3.0.txt)
++
++from __future__ import annotations
++
++import pytest
++
++from ansible import context
++from ansible.cli.galaxy import GalaxyCLI
++from ansible.errors import AnsibleError
++from ansible.galaxy.dependency_resolution.dataclasses import Requirement
++
++pytestmark = pytest.mark.usefixtures("collection_loader")
++
++
++def _install(root, fqcn, version):
++    namespace, name = fqcn.split('.')
++    path = root / 'ansible_collections' / namespace / name
++    path.mkdir(parents=True)
++    (path / 'MANIFEST.json').write_text('{}')
++    info = root / 'ansible_collections' / f'{fqcn}-{version}.info'
++    info.mkdir()
++    return Requirement(fqcn, version, str(path), 'dir', None)
++
++
++def _cli(mocker, collections_path, names, installed):
++    context.CLIARGS._store = {'collections_path': collections_path, 'args': names, 'type': 'collection'}
++    mocker.patch(
++        'ansible.cli.galaxy.find_existing_collections',
++        side_effect=lambda paths, am, namespace_filter, collection_filter, dedupe: [
++            c for c in installed if c.fqcn == f'{namespace_filter}.{collection_filter}'
++        ],
++    )
++    return GalaxyCLI(['ansible-galaxy', 'collection', 'uninstall'] + names)
++
++
++def test_uninstall_removes_only_from_the_given_path(mocker, capsys, tmp_path):
++    target = tmp_path / 'target'
++    other = tmp_path / 'other'
++    installed = [
++        _install(target, 'sandwiches.pbj', '1.5.0'),
++        _install(target, 'sandwiches.ham', '1.0.0'),
++        _install(other, 'sandwiches.pbj', '1.0.0'),
++    ]
++    gc = _cli(mocker, [str(target)], ['sandwiches.pbj'], installed)
++
++    assert gc.execute_uninstall(artifacts_manager=mocker.MagicMock()) == 0
++
++    assert not (target / 'ansible_collections' / 'sandwiches' / 'pbj').exists()
++    assert not (target / 'ansible_collections' / 'sandwiches.pbj-1.5.0.info').exists()
++    assert (target / 'ansible_collections' / 'sandwiches' / 'ham').is_dir()
++    assert (other / 'ansible_collections' / 'sandwiches' / 'pbj').is_dir()
++    out, err = capsys.readouterr()
++    assert '- removed sandwiches.pbj 1.5.0' in out
++    assert 'was not removed' in err
++
++
++def test_uninstall_removes_empty_namespace(mocker, tmp_path):
++    installed = [_install(tmp_path, 'sandwiches.pbj', '1.5.0')]
++    gc = _cli(mocker, [str(tmp_path)], ['sandwiches.pbj'], installed)
++
++    gc.execute_uninstall(artifacts_manager=mocker.MagicMock())
++
++    assert not (tmp_path / 'ansible_collections' / 'sandwiches').exists()
++
++
++def test_uninstall_not_installed(mocker, tmp_path):
++    gc = _cli(mocker, [str(tmp_path)], ['sandwiches.reuben'], [])
++
++    with pytest.raises(AnsibleError, match='sandwiches.reuben is not installed'):
++        gc.execute_uninstall(artifacts_manager=mocker.MagicMock())

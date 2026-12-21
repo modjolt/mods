@@ -1,0 +1,17 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/transcript.txt",
+      "alt": "Terminal transcript: the checks of collection-uninstall passing",
+      "kind": "transcript",
+      "approved": true,
+      "size": 6282,
+      "sha256": "ff9881d516f3e48d18899c66a03495a5606e751d1d05f1e7080ab9cf6a06c39a",
+      "record": {
+        "content": "8fb291d90480567ba972d92ae6daee8299cc4d63ffcde6266d23e5531fcff74b",
+        "date": "2026-12-21"
+      }
+    }
+  ]
+}
