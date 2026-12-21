@@ -8,39 +8,39 @@ A community mod. Not reviewed by ModJolt. Not endorsed by supervisor.
 
 [supervisord] ordered_startup = true: at startup, a program starts only after every autostart program with a lower priority is RUNNING (or has given up). Same priority starts together. Restarts and supervisorctl start are unchanged; default off.
 
-Terminal transcript: the checks of ordered-startup passing (mod content `261362022c12`, 2026-12-21):
+Terminal transcript: the checks of ordered-startup passing (mod content `da3122d52f65`, 2026-12-21):
 
 ```text
 $ modjolt check ordered-startup
   ✓ starts-in-order  8.4s
   ✓ default-together  8.4s
-  ✓ unit-tests  5.5s
+  ✓ unit-tests  5.6s
 ✓ 3 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
 
 --- starts-in-order: sh "$MODJOLT_CHECKS/starts-in-order.sh"
 INFO ordered_startup: waiting for priority 1 to be RUNNING before starting the next priority
-INFO spawned: 'first' with pid 87409
+INFO spawned: 'first' with pid 88359
 INFO success: first entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
 INFO ordered_startup: waiting for priority 2 to be RUNNING before starting the next priority
-INFO spawned: 'second' with pid 87419
+INFO spawned: 'second' with pid 88368
 INFO success: second entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
-INFO spawned: 'third' with pid 87427
-started at: first 1797836261.8791208, second 1797836264.8593369, third 1797836267.8859332
+INFO spawned: 'third' with pid 88376
+started at: first 1797836360.165066, second 1797836363.179828, third 1797836366.203506
 ok: second 3.0s after first, third 3.0s after second
 
 --- default-together: sh "$MODJOLT_CHECKS/default-together.sh"
-INFO spawned: 'first' with pid 87495
-INFO spawned: 'second' with pid 87496
-INFO spawned: 'third' with pid 87497
+INFO spawned: 'first' with pid 88443
+INFO spawned: 'second' with pid 88444
+INFO spawned: 'third' with pid 88445
 INFO success: first entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
 INFO success: second entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
 INFO success: third entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
-started at: first 1797836270.3542552, second 1797836270.355857, third 1797836270.359221
-ok: all three started within 0.00s
+started at: first 1797836368.6414971, second 1797836368.648195, third 1797836368.649133
+ok: all three started within 0.01s
 
 --- unit-tests: sh "$MODJOLT_CHECKS/unit-tests.sh"
 ...............................................                          [100%]
-407 passed, 30 deselected in 5.20s
+407 passed, 30 deselected in 5.23s
 ```
 
 ## Use
@@ -65,7 +65,7 @@ Nothing is sent until you approve a publish plan in your own terminal. The repos
 
 | | Application runtime | Check record |
 |---|---|---|
-| macOS | Native. The checks ran the app on the host. | Code: commit `dbca8d457e61` (from tag `4.3.0`), mod content `261362022c12`. Environment: macOS 27.3 (Apple silicon), on the host. Checks: starts-in-order passed, default-together passed, unit-tests passed. Date: 2026-12-21. ModJolt 0.4.0-rc.7. |
+| macOS | Native. The checks ran the app on the host. | Code: commit `dbca8d457e61` (from tag `4.3.0`), mod content `da3122d52f65`. Environment: macOS 27.3 (Apple silicon), on the host. Checks: starts-in-order passed, default-together passed, unit-tests passed. Date: 2026-12-21. ModJolt 0.4.0-rc.7. |
 | Linux | Not recorded. | Not recorded. |
 
 ModJolt has not reviewed this mod. The author's own verification is not assumed: ModJolt runs every check again on your machine when you import it.
@@ -74,10 +74,17 @@ ModJolt has not reviewed this mod. The author's own verification is not assumed:
 
 It changes these files of Supervisor/supervisor at commit `dbca8d457e61` (from tag `4.3.0`):
 
+- `docs/._configuration.rst`
 - `docs/configuration.rst`
+- `supervisor/._options.py`
+- `supervisor/._process.py`
+- `supervisor/._supervisord.py`
 - `supervisor/options.py`
 - `supervisor/process.py`
 - `supervisor/supervisord.py`
+- `supervisor/tests/._test_options.py`
+- `supervisor/tests/._test_process.py`
+- `supervisor/tests/._test_supervisord.py`
 - `supervisor/tests/test_options.py`
 - `supervisor/tests/test_process.py`
 - `supervisor/tests/test_supervisord.py`

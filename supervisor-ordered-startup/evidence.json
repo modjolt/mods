@@ -6,10 +6,10 @@
       "alt": "Terminal transcript: the checks of ordered-startup passing",
       "kind": "transcript",
       "approved": true,
-      "size": 1640,
-      "sha256": "7964652e1ffbe61a92da1c15c299ffecaf7dac9018f09a539e4cb62bd11ee427",
+      "size": 1637,
+      "sha256": "f30b84f3ebddf089a66fb3baa256d9a66052e122471d5ecb93d1b338728868f7",
       "record": {
-        "content": "261362022c1259b6ad829afc8cef82120dc9caad6548e88f47057fb2e8bc3dbc",
+        "content": "da3122d52f65c66d946863056a69c180ee3c2ab7a0e41751e83bb060326e9e44",
         "date": "2026-12-21"
       }
     }
