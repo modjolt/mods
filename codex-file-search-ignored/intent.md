@@ -1,0 +1,1 @@
+The @ file search can find files that .gitignore hides: [tui] file_search_respect_gitignore = false turns off .gitignore, .ignore and git exclude rules for @ search (the .git folder stays out). Default unchanged.

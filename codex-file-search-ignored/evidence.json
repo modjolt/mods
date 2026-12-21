@@ -1,0 +1,17 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/transcript.txt",
+      "alt": "Terminal transcript: the checks of file-search-ignored passing",
+      "kind": "transcript",
+      "approved": true,
+      "size": 840,
+      "sha256": "4471d2c352ccd9efa4d20cb87d6e52a88dec0e847810d79b56ac0eb7b1aa9cef",
+      "record": {
+        "content": "ebe9545a28474f809a0e15a177fd45849624ca51d3d16371b69d7d99085ae022",
+        "date": "2026-12-21"
+      }
+    }
+  ]
+}

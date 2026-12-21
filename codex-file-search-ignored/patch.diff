@@ -1,0 +1,197 @@
+diff --git a/codex-rs/config/src/tui_config_tests.rs b/codex-rs/config/src/tui_config_tests.rs
+index 4132cb7ff99e9d5a7ca268472d5e8f8b5e03a5d1..57ba135707542cff5c92f6724e335247305f26a2 100644
+--- a/codex-rs/config/src/tui_config_tests.rs
++++ b/codex-rs/config/src/tui_config_tests.rs
+@@ -241,3 +241,20 @@ fn test_tui_notification_condition_rejects_unknown_value() {
+         "unexpected error: {err}"
+     );
+ }
++
++#[test]
++fn modjolt_config_toml_deserializes_file_search_respect_gitignore() {
++    let toml = r#"
++[tui]
++file_search_respect_gitignore = false
++"#;
++    let cfg: ConfigToml =
++        toml::from_str(toml).expect("TOML deserialization should succeed for TUI config");
++
++    assert_eq!(
++        cfg.tui
++            .expect("tui config should deserialize")
++            .file_search_respect_gitignore,
++        Some(false)
++    );
++}
+diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
+index 0c6733d5b12424676b2194316070cb8316cb6383..a7042bb16a7748f6250aa6dc28d95122bb18dfcd 100644
+--- a/codex-rs/config/src/types.rs
++++ b/codex-rs/config/src/types.rs
+@@ -1013,6 +1013,11 @@ pub struct Tui {
+     #[serde(default)]
+     pub rendering: TuiRendering,
+ 
++    /// When false, the `@` file search also finds files that `.gitignore`,
++    /// `.ignore` and git exclude rules hide (the `.git` folder stays out).
++    /// Defaults to `true`.
++    pub file_search_respect_gitignore: Option<bool>,
++
+     /// Show startup tooltips in the TUI welcome screen.
+     /// Defaults to `true`.
+     #[serde(default = "default_true")]
+diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
+index 5a2f642e56caedc7cefbbd4f24e5a26ae3146afe..c6adf13b18584729b257e9965d3173791d41613d 100644
+--- a/codex-rs/core/config.schema.json
++++ b/codex-rs/core/config.schema.json
+@@ -5810,6 +5810,10 @@
+           },
+           "description": "Individual visual effects. Each also requires animations to be enabled."
+         },
++        "file_search_respect_gitignore": {
++          "description": "When false, the `@` file search also finds files that `.gitignore`, `.ignore` and git exclude rules hide (the `.git` folder stays out). Defaults to `true`.",
++          "type": "boolean"
++        },
+         "fullscreen_transcript": {
+           "default": true,
+           "description": "Own the fullscreen transcript, including scrolling, selection, and search. Defaults to `true`; alternate-screen restrictions take precedence.",
+diff --git a/codex-rs/tui/src/app/startup.rs b/codex-rs/tui/src/app/startup.rs
+index dcac29aebb9b8e0030d5a1bdb916b992a1461906..35845c1b3977dfb19e0760ba60ebf9c343f93a55 100644
+--- a/codex-rs/tui/src/app/startup.rs
++++ b/codex-rs/tui/src/app/startup.rs
+@@ -1329,8 +1329,14 @@ impl App {
+                 app_event_tx.clone(),
+             ));
+         }
+-        let file_search =
++        let mut file_search =
+             FileSearchManager::new(config.cwd.to_path_buf(), chat_widget.event_sender().clone());
++        file_search.set_respect_gitignore(
++            local_settings
++                .tui
++                .file_search_respect_gitignore
++                .unwrap_or(true),
++        );
+         let runtime_keymap = RuntimeKeymap::for_session(
+             &local_settings.tui.keymap,
+             local_settings.workspace_enabled(&config),
+diff --git a/codex-rs/tui/src/file_search.rs b/codex-rs/tui/src/file_search.rs
+index e2a67fcbb7b48897e085d81b0d37900127d889d7..d8db2b0d6ff0b936374def29b39efb9ce2240b5a 100644
+--- a/codex-rs/tui/src/file_search.rs
++++ b/codex-rs/tui/src/file_search.rs
+@@ -17,6 +17,7 @@ pub(crate) struct FileSearchManager {
+     state: Arc<Mutex<SearchState>>,
+     search_dir: PathBuf,
+     app_tx: AppEventSender,
++    respect_gitignore: bool,
+ }
+ 
+ struct SearchState {
+@@ -35,6 +36,30 @@ impl FileSearchManager {
+             })),
+             search_dir,
+             app_tx: tx,
++            respect_gitignore: true,
++        }
++    }
++
++    /// `[tui] file_search_respect_gitignore`: when false, `@` search also
++    /// finds files that ignore rules hide. The `.git` folder stays out.
++    pub(crate) fn set_respect_gitignore(&mut self, respect_gitignore: bool) {
++        self.respect_gitignore = respect_gitignore;
++        #[expect(clippy::unwrap_used)]
++        let mut st = self.state.lock().unwrap();
++        st.session.take();
++        st.latest_query.clear();
++    }
++
++    fn search_options(&self) -> file_search::FileSearchOptions {
++        file_search::FileSearchOptions {
++            index_unit: Some(file_search::IndexUnit::Scalar),
++            respect_gitignore: self.respect_gitignore,
++            exclude: if self.respect_gitignore {
++                Vec::new()
++            } else {
++                vec![".git".to_string()]
++            },
++            ..Default::default()
+         }
+     }
+ 
+@@ -88,10 +113,7 @@ impl FileSearchManager {
+         });
+         let session = file_search::create_session(
+             vec![self.search_dir.clone()],
+-            file_search::FileSearchOptions {
+-                index_unit: Some(file_search::IndexUnit::Scalar),
+-                ..Default::default()
+-            },
++            self.search_options(),
+             reporter,
+             /*cancel_flag*/ None,
+         );
+@@ -137,3 +159,65 @@ impl file_search::SessionReporter for TuiSessionReporter {
+ 
+     fn on_complete(&self) {}
+ }
++
++#[cfg(test)]
++mod modjolt_tests {
++    use super::*;
++    use std::fs;
++    use std::path::Path;
++    use tokio::sync::mpsc::unbounded_channel;
++
++    /// A repository with a git-ignored `playground/` folder holding a file.
++    fn repo() -> tempfile::TempDir {
++        let dir = tempfile::tempdir().expect("tempdir");
++        let root = dir.path();
++        fs::create_dir_all(root.join(".git")).expect("git dir");
++        fs::write(root.join(".git").join("modjolt-git-marker"), "x").expect("git file");
++        fs::write(root.join(".gitignore"), "playground/\n").expect("gitignore");
++        fs::create_dir_all(root.join("playground")).expect("playground");
++        fs::write(root.join("playground").join("modjolt-sample-data.json"), "{}")
++            .expect("ignored file");
++        fs::write(root.join("tracked.rs"), "").expect("tracked file");
++        dir
++    }
++
++    fn found(dir: &Path, respect_gitignore: Option<bool>, query: &str) -> Vec<String> {
++        let (tx, _rx) = unbounded_channel::<AppEvent>();
++        let mut manager = FileSearchManager::new(dir.to_path_buf(), AppEventSender::new(tx));
++        if let Some(respect_gitignore) = respect_gitignore {
++            manager.set_respect_gitignore(respect_gitignore);
++        }
++        file_search::run(query, vec![dir.to_path_buf()], manager.search_options(), None)
++            .expect("search")
++            .matches
++            .iter()
++            .map(|m| m.path.to_string_lossy().replace('\\', "/"))
++            .collect()
++    }
++
++    #[test]
++    fn finds_gitignored_files_when_disabled() {
++        let dir = repo();
++        let paths = found(dir.path(), Some(false), "modjolt-sample-data");
++        assert!(
++            paths.iter().any(|p| p == "playground/modjolt-sample-data.json"),
++            "{paths:?}"
++        );
++        assert!(found(dir.path(), Some(false), "tracked").iter().any(|p| p == "tracked.rs"));
++    }
++
++    #[test]
++    fn git_folder_stays_out_when_disabled() {
++        let dir = repo();
++        let paths = found(dir.path(), Some(false), "modjolt-git-marker");
++        assert!(paths.iter().all(|p| !p.starts_with(".git")), "{paths:?}");
++    }
++
++    #[test]
++    fn default_hides_gitignored_files() {
++        let dir = repo();
++        let paths = found(dir.path(), None, "modjolt-sample-data");
++        assert!(paths.iter().all(|p| !p.starts_with("playground")), "{paths:?}");
++        assert!(found(dir.path(), None, "tracked").iter().any(|p| p == "tracked.rs"));
++    }
++}

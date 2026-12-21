@@ -1,0 +1,17 @@
+$ modjolt check file-search-ignored
+  ✓ finds-ignored  219s
+  ✓ config-key  18s
+  ✓ search-unchanged  2.8s
+✓ 3 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
+
+--- finds-ignored: sh "$MODJOLT_CHECKS/finds-ignored.sh"
+ok: file_search::modjolt_tests::finds_gitignored_files_when_disabled
+ok: file_search::modjolt_tests::git_folder_stays_out_when_disabled
+ok: file_search::modjolt_tests::default_hides_gitignored_files
+
+--- config-key: sh "$MODJOLT_CHECKS/config-key.sh"
+ok: config_toml::tui_config_tests::modjolt_config_toml_deserializes_file_search_respect_gitignore
+
+--- search-unchanged: sh "$MODJOLT_CHECKS/search-unchanged.sh"
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -1,0 +1,110 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.7",
+  "id": "file-search-ignored",
+  "title": "The @ file search can find files that .gitignore hides: [tui]…",
+  "author": "ModJolt",
+  "app": "openai/codex",
+  "upstream": "https://github.com/openai/codex",
+  "base": {
+    "ref": "rust-v0.179.0",
+    "sha": "def35dcf1e9d26e96d542cbe87d9db15d088cb6b"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "finds-ignored",
+      "run": "sh \"$MODJOLT_CHECKS/finds-ignored.sh\""
+    },
+    {
+      "name": "config-key",
+      "run": "sh \"$MODJOLT_CHECKS/config-key.sh\""
+    },
+    {
+      "name": "search-unchanged",
+      "run": "sh \"$MODJOLT_CHECKS/search-unchanged.sh\"",
+      "timeout": 1500
+    }
+  ],
+  "files": [
+    "codex-rs/config/src/tui_config_tests.rs",
+    "codex-rs/config/src/types.rs",
+    "codex-rs/core/config.schema.json",
+    "codex-rs/tui/src/app/startup.rs",
+    "codex-rs/tui/src/file_search.rs"
+  ],
+  "guards": [
+    "search-unchanged"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "finds-ignored",
+      "config-key"
+    ],
+    "guards": [
+      "search-unchanged"
+    ],
+    "on": {
+      "version": "rust-v0.179.0",
+      "commit": "def35dcf1e9d26e96d542cbe87d9db15d088cb6b",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "node": "24.22.3",
+      "date": "2026-12-21"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "rust-v0.179.0",
+      "commit": "def35dcf1e9d26e96d542cbe87d9db15d088cb6b",
+      "content": "ebe9545a28474f809a0e15a177fd45849624ca51d3d16371b69d7d99085ae022",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "finds-ignored",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "config-key",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "search-unchanged",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-21",
+      "exact": true
+    },
+    "appTests": "run by the author with this mod (`modjolt test`): no new failures among the tests that ran. This is a partial answer: the app's own tests already fail on the untouched version here (1 failing line(s), exit 101), so some of them may have stopped early"
+  },
+  "setup": {
+    "install": "export RUSTUP_TOOLCHAIN=stable CARGO_HOME=\"$PWD/.apex/cache/cargo-home\" CARGO_TARGET_DIR=\"$PWD/.apex/cache/target\" CARGO_INCREMENTAL=0 L=\"$PWD/.apex/cache/lock/Cargo.lock\" && cd codex-rs CARGO_NET_GIT_FETCH_WITH_CLI=true CARGO_NET_RETRY=5 && mkdir -p \"${L%/*}\" && cp Cargo.lock \"$L\" && cargo fetch --config \"resolver.lockfile-path=\\\"$L\\\"\"",
+    "hints": [],
+    "build": "export RUSTUP_TOOLCHAIN=stable CARGO_HOME=\"$PWD/.apex/cache/cargo-home\" CARGO_TARGET_DIR=\"$PWD/.apex/cache/target\" CARGO_INCREMENTAL=0 L=\"$PWD/.apex/cache/lock/Cargo.lock\" && cd codex-rs && cargo build --offline --config \"resolver.lockfile-path=\\\"$L\\\"\" -p codex-cli --bin codex && cargo test --offline --config \"resolver.lockfile-path=\\\"$L\\\"\" --no-run -p codex-tui -p codex-config && cp \"$CARGO_TARGET_DIR/debug/codex\" \"$MODJOLT_BUILD/codex\"",
+    "test": "export RUSTUP_TOOLCHAIN=stable CARGO_HOME=\"$PWD/.apex/cache/cargo-home\" CARGO_TARGET_DIR=\"$PWD/.apex/cache/target\" CARGO_INCREMENTAL=0 L=\"$PWD/.apex/cache/lock/Cargo.lock\" && cd codex-rs && cargo test --offline --config \"resolver.lockfile-path=\\\"$L\\\"\" -p codex-config -p codex-tui",
+    "run": "$MODJOLT_BUILD/codex"
+  },
+  "hash": "ebe9545a28474f809a0e15a177fd45849624ca51d3d16371b69d7d99085ae022",
+  "listing": {
+    "description": "The @ file search can find files that .gitignore hides: [tui]…, for openai/codex rust-v0.179.0. Community mod by ModJolt. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "codex-mod",
+      "codex",
+      "javascript"
+    ]
+  }
+}
