@@ -87,7 +87,7 @@ It does not touch your existing copies of supervisor or their data: your agent f
 
 ## Licence
 
-- Upstream: [Supervisor/supervisor](https://github.com/Supervisor/supervisor) (its licence could not be read: check it before sharing). The change follows the upstream licence.
+- Upstream: [Supervisor/supervisor](https://github.com/Supervisor/supervisor) (a BSD-style licence, in [UPSTREAM-LICENSE](UPSTREAM-LICENSE)). The change follows it.
 - This repository's own files (checks, docs) are MIT ([LICENSE](LICENSE)), unless their creator says otherwise.
 - This mod: ModJolt
 - Independent of the Supervisor/supervisor project. Licence notices stay if the credit below is removed.
