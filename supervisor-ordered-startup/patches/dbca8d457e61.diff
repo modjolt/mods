@@ -1,0 +1,239 @@
+diff --git a/docs/configuration.rst b/docs/configuration.rst
+index ce05d34f249808b51d244bdc9020947ac8ea43e1..8e0a272e190cde4858c19db72adfcea2dd01a125 100644
+--- a/docs/configuration.rst
++++ b/docs/configuration.rst
+@@ -390,6 +390,20 @@ follows.
+ 
+   *Introduced*: 3.0
+ 
++``ordered_startup``
++
++  If true, :program:`supervisord` starts programs in priority order and
++  waits between priorities: the first start of an ``autostart`` program
++  waits until every ``autostart`` program with a lower ``priority`` is
++  ``RUNNING`` (it stayed up for its ``startsecs``) or has given up
++  (``FATAL`` or ``EXITED``).  Programs with the same priority start
++  together.  Restarts and starts from :program:`supervisorctl` are not
++  held.
++
++  *Default*:  false
++
++  *Required*:  No.
++
+ ``childlogdir``
+ 
+   The directory used for ``AUTO`` child log files.  This option can
+diff --git a/supervisor/options.py b/supervisor/options.py
+index 0f9ae95ffbb86f8d862075a6439a1d79bd7c7d8f..91a33b78356076e2394ec238c5779ce497cb4be7 100644
+--- a/supervisor/options.py
++++ b/supervisor/options.py
+@@ -446,6 +446,8 @@ class ServerOptions(Options):
+                  "", "profile_options=", profile_options, default=None)
+         self.add("silent", "supervisord.silent",
+                  "s", "silent", flag=1, default=0)
++        self.add("ordered_startup", "supervisord.ordered_startup",
++                 default=0)
+         self.pidhistory = {}
+         self.process_group_configs = []
+         self.parse_criticals = []
+@@ -645,6 +647,7 @@ class ServerOptions(Options):
+         section.childlogdir = existing_directory(get('childlogdir', tempdir))
+         section.nocleanup = boolean(get('nocleanup', 'false'))
+         section.strip_ansi = boolean(get('strip_ansi', 'false'))
++        section.ordered_startup = boolean(get('ordered_startup', 'false'))
+ 
+         environ_str = get('environment', '')
+         environ_str = expand(environ_str, expansions, 'environment')
+diff --git a/supervisor/process.py b/supervisor/process.py
+index b394be812fb133ea56139dd4e32d00c995d2d80c..b302dd822e60cc6f00b49b80e91ce1dfa19c36fc 100644
+--- a/supervisor/process.py
++++ b/supervisor/process.py
+@@ -43,6 +43,7 @@ class Subprocess(object):
+     listener_state = None # listener state code (if we're an event listener)
+     event = None # event currently being processed (if we're an event listener)
+     laststart = 0 # Last time the subprocess was started; 0 if never
++    startup_held = False # ordered_startup: first start waits for lower priorities
+     laststop = 0  # Last time the subprocess was stopped; 0 if never
+     laststopreport = 0 # Last time "waiting for x to stop" logged, to throttle
+     delay = 0 # If nonzero, delay starting or killing until this time
+@@ -673,7 +674,7 @@ class Subprocess(object):
+                             # EXITED -> STARTING
+                             self.spawn()
+             elif state == ProcessStates.STOPPED and not self.laststart:
+-                if self.config.autostart:
++                if self.config.autostart and not self.startup_held:
+                     # STOPPED -> STARTING
+                     self.spawn()
+             elif state == ProcessStates.BACKOFF:
+diff --git a/supervisor/supervisord.py b/supervisor/supervisord.py
+index 8d9ebe30fe9ca52dba2bb7bcba47b79af1e62da7..167a2226b7cd8395503deb97dc7a4dd83dd2b8cf 100755
+--- a/supervisor/supervisord.py
++++ b/supervisor/supervisord.py
+@@ -43,6 +43,7 @@ from supervisor.options import decode_wait_status
+ from supervisor.options import signame
+ from supervisor import events
+ from supervisor.states import SupervisorStates
++from supervisor.states import ProcessStates
+ from supervisor.states import getProcessStateDescription
+ 
+ class Supervisor:
+@@ -171,6 +172,38 @@ class Supervisor:
+                 # stop group queue
+                 self.stop_groups.append(group)
+ 
++    ordered_startup_waiting_for = None
++
++    def hold_ordered_startup(self, pgroups):
++        """ordered_startup: hold the first start of each autostart program
++        until every autostart program with a lower priority is RUNNING or
++        has given up (FATAL or EXITED). Programs with the same priority start
++        together. Restarts and starts from supervisorctl are not held."""
++        pending = []
++        for group in pgroups:
++            for proc in group.processes.values():
++                proc.startup_held = False
++                if not proc.config.autostart:
++                    continue
++                state = proc.get_state()
++                if state == ProcessStates.STOPPED and not proc.laststart:
++                    pending.append(proc)
++                elif state in (ProcessStates.STARTING, ProcessStates.BACKOFF):
++                    pending.append(proc)
++        if not pending:
++            self.ordered_startup_waiting_for = None
++            return
++        lowest = min(proc.config.priority for proc in pending)
++        for proc in pending:
++            if proc.config.priority > lowest:
++                proc.startup_held = True
++        if any(proc.startup_held for proc in pending):
++            if self.ordered_startup_waiting_for != lowest:
++                self.ordered_startup_waiting_for = lowest
++                self.options.logger.info(
++                    'ordered_startup: waiting for priority %s to be RUNNING '
++                    'before starting the next priority' % lowest)
++
+     def runforever(self):
+         events.notify(events.SupervisorRunningEvent())
+         timeout = 1 # this cannot be fewer than the smallest TickEvent (5)
+@@ -252,6 +285,9 @@ class Supervisor:
+                     except:
+                         pass
+ 
++            if getattr(self.options, 'ordered_startup', False):
++                self.hold_ordered_startup(pgroups)
++
+             for group in pgroups:
+                 group.transition()
+ 
+diff --git a/supervisor/tests/test_options.py b/supervisor/tests/test_options.py
+index 931a49dcb8d736f12d06332e16dbdb7017f39d84..762b6cbddb64dabd5d56b1ab34e3154f2f089fac 100644
+--- a/supervisor/tests/test_options.py
++++ b/supervisor/tests/test_options.py
+@@ -3823,3 +3823,20 @@ class UtilFunctionsTests(unittest.TestCase):
+         self.assertEqual(s('process'), ('process', 'process'))
+         self.assertEqual(s('group:'), ('group', None))
+         self.assertEqual(s('group:*'), ('group', None))
++
++
++class OrderedStartupOptionTests(unittest.TestCase):
++    def _section(self, text):
++        from supervisor.options import ServerOptions
++        instance = ServerOptions()
++        instance.configfile = StringIO(text)
++        instance.realize(args=[])
++        return instance
++
++    def test_ordered_startup_is_read_from_config(self):
++        on = self._section('[supervisord]\nordered_startup = true\n')
++        self.assertTrue(on.ordered_startup)
++
++    def test_ordered_startup_defaults_to_off(self):
++        off = self._section('[supervisord]\n')
++        self.assertFalse(off.ordered_startup)
+diff --git a/supervisor/tests/test_process.py b/supervisor/tests/test_process.py
+index 24643b4dcd804bc8f508ce7e46472854a6f279d7..1e609c5510e30ca4e846c4001b9dc3c0e6429b31 100644
+--- a/supervisor/tests/test_process.py
++++ b/supervisor/tests/test_process.py
+@@ -2375,3 +2375,20 @@ class test_new_serial(unittest.TestCase):
+         result = self._callFUT(inst)
+         self.assertEqual(inst.serial, 2)
+         self.assertEqual(result, 2)
++
++
++class OrderedStartupTransitionTests(unittest.TestCase):
++    def test_held_first_start_does_not_spawn(self):
++        from supervisor.states import ProcessStates, SupervisorStates
++        options = DummyOptions()
++        options.mood = SupervisorStates.RUNNING
++        pconfig = DummyPConfig(options, 'process', 'process', '/bin/process')
++        process = Subprocess(pconfig)
++        process.laststart = 0
++        process.state = ProcessStates.STOPPED
++        process.startup_held = True
++        process.transition()
++        self.assertEqual(process.state, ProcessStates.STOPPED)
++        process.startup_held = False
++        process.transition()
++        self.assertEqual(process.state, ProcessStates.STARTING)
+diff --git a/supervisor/tests/test_supervisord.py b/supervisor/tests/test_supervisord.py
+index 4099bba6cd132e5bbc63df7ce6c946a04231aaf0..a0a6056be59fde0e2f60165c463a779e4e7177bf 100644
+--- a/supervisor/tests/test_supervisord.py
++++ b/supervisor/tests/test_supervisord.py
+@@ -834,3 +834,56 @@ class SupervisordTests(unittest.TestCase):
+         self.assertEqual(supervisord.ticks[3600], 3600)
+         self.assertEqual(len(L), 6)
+         self.assertEqual(L[-1].__class__, events.Tick3600Event)
++
++
++class OrderedStartupTests(unittest.TestCase):
++    def _proc(self, priority, state=ProcessStates.STOPPED, laststart=0,
++              autostart=True):
++        class Config:
++            pass
++        class Proc:
++            startup_held = False
++            def get_state(self):
++                return self.state
++        proc = Proc()
++        proc.config = Config()
++        proc.config.priority = priority
++        proc.config.autostart = autostart
++        proc.state = state
++        proc.laststart = laststart
++        return proc
++
++    def _hold(self, *procs):
++        from supervisor.supervisord import Supervisor
++        class Group:
++            pass
++        group = Group()
++        group.processes = dict(('p%d' % i, p) for i, p in enumerate(procs))
++        options = DummyOptions()
++        options.ordered_startup = True
++        Supervisor(options).hold_ordered_startup([group])
++        return [p.startup_held for p in procs]
++
++    def test_higher_priority_waits_until_lower_is_running(self):
++        first, second = self._proc(1), self._proc(2)
++        self.assertEqual(self._hold(first, second), [False, True])
++        first.state, first.laststart = ProcessStates.STARTING, 1
++        self.assertEqual(self._hold(first, second), [False, True])
++        first.state = ProcessStates.RUNNING
++        self.assertEqual(self._hold(first, second), [False, False])
++
++    def test_same_priority_starts_together(self):
++        self.assertEqual(self._hold(self._proc(5), self._proc(5), self._proc(9)),
++                         [False, False, True])
++
++    def test_given_up_lower_priority_does_not_block(self):
++        failed = self._proc(1, ProcessStates.FATAL, laststart=1)
++        self.assertEqual(self._hold(failed, self._proc(2)), [False, False])
++
++    def test_lower_priority_without_autostart_does_not_block(self):
++        manual = self._proc(1, autostart=False)
++        self.assertEqual(self._hold(manual, self._proc(2)), [False, False])
++
++    def test_restart_is_not_held(self):
++        restarted = self._proc(3, ProcessStates.STOPPED, laststart=1)
++        self.assertEqual(self._hold(self._proc(1), restarted), [False, False])

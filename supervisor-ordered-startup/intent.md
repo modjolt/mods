@@ -1,0 +1,1 @@
+[supervisord] ordered_startup = true: at startup, a program starts only after every autostart program with a lower priority is RUNNING (or has given up). Same priority starts together. Restarts and supervisorctl start are unchanged; default off.

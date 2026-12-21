@@ -1,0 +1,30 @@
+$ modjolt check ordered-startup
+  ✓ starts-in-order  8.4s
+  ✓ default-together  8.4s
+  ✓ unit-tests  5.5s
+✓ 3 green, 0 not  (ModJolt 0.4.0-rc.7, darwin-arm64, 2026-12-21)
+
+--- starts-in-order: sh "$MODJOLT_CHECKS/starts-in-order.sh"
+INFO ordered_startup: waiting for priority 1 to be RUNNING before starting the next priority
+INFO spawned: 'first' with pid 87409
+INFO success: first entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
+INFO ordered_startup: waiting for priority 2 to be RUNNING before starting the next priority
+INFO spawned: 'second' with pid 87419
+INFO success: second entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
+INFO spawned: 'third' with pid 87427
+started at: first 1797836261.8791208, second 1797836264.8593369, third 1797836267.8859332
+ok: second 3.0s after first, third 3.0s after second
+
+--- default-together: sh "$MODJOLT_CHECKS/default-together.sh"
+INFO spawned: 'first' with pid 87495
+INFO spawned: 'second' with pid 87496
+INFO spawned: 'third' with pid 87497
+INFO success: first entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
+INFO success: second entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
+INFO success: third entered RUNNING state, process has stayed up for > than 2 seconds (startsecs)
+started at: first 1797836270.3542552, second 1797836270.355857, third 1797836270.359221
+ok: all three started within 0.00s
+
+--- unit-tests: sh "$MODJOLT_CHECKS/unit-tests.sh"
+...............................................                          [100%]
+407 passed, 30 deselected in 5.20s

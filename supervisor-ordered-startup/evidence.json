@@ -1,0 +1,17 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/transcript.txt",
+      "alt": "Terminal transcript: the checks of ordered-startup passing",
+      "kind": "transcript",
+      "approved": true,
+      "size": 1640,
+      "sha256": "7964652e1ffbe61a92da1c15c299ffecaf7dac9018f09a539e4cb62bd11ee427",
+      "record": {
+        "content": "261362022c1259b6ad829afc8cef82120dc9caad6548e88f47057fb2e8bc3dbc",
+        "date": "2026-12-21"
+      }
+    }
+  ]
+}

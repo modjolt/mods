@@ -1,0 +1,112 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.7",
+  "id": "ordered-startup",
+  "title": "[supervisord] ordered_startup = true: at startup, a program starts only…",
+  "author": "ModJolt",
+  "app": "Supervisor/supervisor",
+  "upstream": "https://github.com/Supervisor/supervisor",
+  "base": {
+    "ref": "4.3.0",
+    "sha": "dbca8d457e61d8707c40f99c78330b87939483a3"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "starts-in-order",
+      "run": "sh \"$MODJOLT_CHECKS/starts-in-order.sh\""
+    },
+    {
+      "name": "default-together",
+      "run": "sh \"$MODJOLT_CHECKS/default-together.sh\""
+    },
+    {
+      "name": "unit-tests",
+      "run": "sh \"$MODJOLT_CHECKS/unit-tests.sh\""
+    }
+  ],
+  "files": [
+    "docs/configuration.rst",
+    "supervisor/options.py",
+    "supervisor/process.py",
+    "supervisor/supervisord.py",
+    "supervisor/tests/test_options.py",
+    "supervisor/tests/test_process.py",
+    "supervisor/tests/test_supervisord.py"
+  ],
+  "guards": [
+    "default-together",
+    "unit-tests"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "starts-in-order"
+    ],
+    "guards": [
+      "default-together",
+      "unit-tests"
+    ],
+    "on": {
+      "version": "4.3.0",
+      "commit": "dbca8d457e61d8707c40f99c78330b87939483a3",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "date": "2026-12-21"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "4.3.0",
+      "commit": "dbca8d457e61d8707c40f99c78330b87939483a3",
+      "content": "261362022c1259b6ad829afc8cef82120dc9caad6548e88f47057fb2e8bc3dbc",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "starts-in-order",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "default-together",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "unit-tests",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-21",
+      "exact": true
+    },
+    "appTests": "run by the author with this mod (`modjolt test`): no new failures among the tests that ran. This is a partial answer: the app's own tests already fail on the untouched version here (40 failing line(s), exit 1), so some of them may have stopped early "
+  },
+  "setup": {
+    "install": "uv venv -q --clear -p '/opt/homebrew/bin/python3' .apex/venv && uv pip install -q -p .apex/venv/bin/python -e . pytest",
+    "hints": [
+      "Python runs from the private environment: .apex/venv/bin/python"
+    ],
+    "test": ".apex/venv/bin/python -m pytest -q -p no:cacheprovider supervisor/tests",
+    "run": ".apex/venv/bin/supervisord -c <your supervisord.conf>"
+  },
+  "hash": "261362022c1259b6ad829afc8cef82120dc9caad6548e88f47057fb2e8bc3dbc",
+  "listing": {
+    "description": "[supervisord] ordered_startup = true: at startup, a program starts only…, for Supervisor/supervisor 4.3.0. Community mod by ModJolt. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "supervisor-mod",
+      "supervisor",
+      "python"
+    ]
+  }
+}
